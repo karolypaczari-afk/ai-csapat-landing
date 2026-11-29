@@ -227,6 +227,17 @@
       .gm-ad-consent__actions { display: grid; grid-template-columns: 1fr 1fr; }
       .gm-ad-consent__actions button { min-block-size: 44px; padding: 0.5rem; font-size: 0.875rem; }
     }
+    @media (max-width: 640px) {
+      #gm-sticky-cta { transition-property: transform, bottom; }
+      #gm-sticky-cta.is-visible,
+      #gm-sticky-cta.gm-ad-consent-offer-visible {
+        bottom: var(--gm-ad-consent-offset, 0px);
+        transform: none;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #gm-sticky-cta { transition: none; }
+    }
   </style>
 
   <!-- GA4 — localhoston KI (prod paritás); éles hoston pörög.
@@ -263,13 +274,31 @@
       if (liveAds) document.addEventListener('DOMContentLoaded', function () {
         var panel = document.getElementById('gm-ad-consent');
         var settings = document.getElementById('gm-ad-consent-settings');
+        var sticky = document.getElementById('gm-sticky-cta');
+        var heroOffer = document.querySelector('#hero [data-gm-cta="hero"][data-gm-package="pro_trial"]');
+        var panelTop;
         var openedFromSettings = false;
         settings.hidden = false;
+        function showCoveredOffer() {
+          sticky.classList.toggle('gm-ad-consent-offer-visible',
+            !panel.hidden && heroOffer.getBoundingClientRect().bottom > panelTop);
+        }
+        function positionSticky() {
+          panelTop = panel.getBoundingClientRect().top;
+          var offset = panel.hidden ? 0 : Math.max(0, window.innerHeight - panelTop + 8);
+          sticky.style.setProperty('--gm-ad-consent-offset', offset + 'px');
+          showCoveredOffer();
+        }
         function showPanel(show) {
           panel.hidden = !show;
           settings.setAttribute('aria-expanded', String(show));
+          positionSticky();
+          if (show) window.addEventListener('scroll', showCoveredOffer, { passive: true });
+          else window.removeEventListener('scroll', showCoveredOffer);
         }
         showPanel(choice === null);
+        window.addEventListener('resize', positionSticky);
+        if (window.ResizeObserver) new ResizeObserver(positionSticky).observe(panel);
         settings.addEventListener('click', function () {
           openedFromSettings = true;
           showPanel(true);
@@ -1690,7 +1719,7 @@
     <p>Engedélyezed, hogy a Google mérje és személyre szabja a hirdetéseinket? A választásod a láblécben módosítható. <a href="https://business.safety.google/privacy/" target="_blank" rel="noopener" aria-label="Google-adatkezelés (új lapon nyílik)">Google-adatkezelés</a></p>
     <div class="gm-ad-consent__actions">
       <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="deny">Elutasítom</button>
-      <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="allow">Engedélyezem</button>
+      <button class="gm-btn gm-btn--primary" type="button" data-ad-consent="allow">Engedélyezem</button>
     </div>
   </aside>
 
