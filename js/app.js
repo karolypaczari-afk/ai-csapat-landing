@@ -54,11 +54,8 @@
    * (`window.GM_A2`) jön, ami a `_dev/pricing/ai-csapat-a2.json` SSOT-ból készül
    * (`node _dev/build-landing-a2.mjs --write`, kapu: `--check`). Itt kézzel írt ár nincs.
    *
-   * A pénztár-cél a WooCommerce SAJÁT megosztható linkje:
-   *   https://<host>/checkout-link/?products=<csomag fő-szám szerinti variációja>:1,<Extra cég>:<n>
-   * A CartFlows `wcf-add-to-cart` formája (2026-08-08, az UTM-vesztés javítása) EGY terméket
-   * tud; az A2-kosár két sor. Az UTM / click-id / fbp megmaradását a stagingen az M1 méri
-   * (docs/67 §10) — addig ez NEM bizonyított, csak a `withAttribution` írja rá a linkre.
+   * Az éles fizetős ajánlatok a V3 pénztárra mennek. A termékazonosítók a
+   * kosár és a mérés egyeztetéséhez megmaradnak a linkben.
    *
    * Az ár-képlet UGYANAZ, mint a `_dev/validate-a2-pricing.mjs` `price()`-é és a generátor
    * `quote()`-ja: alapdíj + max(0, fő − benne) × fő-ár + max(0, cég − benne) × cég-ár; 6 havi = 4×.
@@ -71,13 +68,22 @@
     var monthly = t.base + xs * A.seatPrice + xc * A.companyPrice;
     return { key: k, seats: s, companies: c, xSeats: xs, xCompanies: xc, monthly: monthly, total: monthly * A.cycles[cycle].multiplier };
   }
+  function a2PaidCheckout(A, tier, cycle, seats, companies, products, trial) {
+    if (!A.paidCheckout) return "https://" + A.host + A.checkoutPath + "?products=" + products;
+    var params = new URLSearchParams({ products: products, csomag: "a2_" + tier, ciklus: cycle, fo: seats, ceg: companies });
+    if (trial) params.set("proba", "1");
+    return A.paidCheckout + "?" + params;
+  }
   function a2Link(k, fo, ceg, cycle) {
     var A = a2Data(), q = a2Quote(k, fo, ceg, cycle);
     var parts = [A.tiers[k].variations[cycle][q.seats] + ":1"];
     if (q.xCompanies > 0) parts.push(A.extra.variations[cycle] + ":" + q.xCompanies);
-    return "https://" + A.host + A.checkoutPath + "?products=" + parts.join(",");
+    return a2PaidCheckout(A, k, cycle, q.seats, q.companies, parts.join(","));
   }
-  function a2TrialLink() { var A = a2Data(); return "https://" + A.host + A.checkoutPath + "?products=" + A.trial.id + ":1"; }
+  function a2TrialLink() {
+    var A = a2Data(), trial = A.trial;
+    return a2PaidCheckout(A, trial.tier, trial.cycle, trial.seats, trial.companies, trial.id + ":1", true);
+  }
   function a2TrialOk(fo, ceg, cycle) { var tr = a2Data().trial; return fo <= tr.seats && ceg <= tr.companies && cycle === tr.cycle; }
   function a2Each(fn) { var A = a2Data(); if (A) A.order.forEach(function (k) { fn(k, A.tiers[k], A); }); return A; }
   function a2Checkout() {
@@ -608,9 +614,9 @@
   function withAttribution(url) {
     try {
       var inq = new URLSearchParams(location.search);
-      var metaCookies = ensureMetaCookies();
       var adAttrib = ensureAdAttribution();
       var out = new URL(url, location.href);
+      var isV3 = out.origin === "https://ai-csapat.genmarketer.hu" && out.pathname.replace(/\/+$/, "") === "/penztar";
       // A VIP CartFlows natív variation-linkje megőrzi a teljes query stringet.
       // A Woo szülő+variation formája előbb tiszta /checkout/ URL-re irányított,
       // és a redirect során a Woo/PYS forrásolvasó már (direct)/(none) értéket látott.
@@ -633,9 +639,14 @@
         var v = adAttrib[k] || inq.get(k);
         if (v && !out.searchParams.has(k)) out.searchParams.set(k, v);
       });
-      if (metaCookies.fbp && !out.searchParams.has("fbp")) out.searchParams.set("fbp", metaCookies.fbp);
-      if (metaCookies.fbc && !out.searchParams.has("fbc")) out.searchParams.set("fbc", metaCookies.fbc);
-      if (metaCookies.externalId && !out.searchParams.has("external_id")) out.searchParams.set("external_id", metaCookies.externalId);
+      if (isV3) {
+        ["fbp", "fbc", "external_id"].forEach(function (key) { out.searchParams.delete(key); });
+      } else {
+        var metaCookies = ensureMetaCookies();
+        if (metaCookies.fbp && !out.searchParams.has("fbp")) out.searchParams.set("fbp", metaCookies.fbp);
+        if (metaCookies.fbc && !out.searchParams.has("fbc")) out.searchParams.set("fbc", metaCookies.fbc);
+        if (metaCookies.externalId && !out.searchParams.has("external_id")) out.searchParams.set("external_id", metaCookies.externalId);
+      }
       return out.toString();
     } catch (e) { return url; }
   }
