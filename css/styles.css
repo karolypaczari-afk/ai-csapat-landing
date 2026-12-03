@@ -2062,6 +2062,8 @@ html { scroll-padding-bottom: 5.5rem; }
 .gm-a2-card__extra { font-size: .78rem; color: var(--a2-soft); }
 .gm-a2-card__extra:empty { display: none; }
 .gm-a2-card__cta { width: 100%; margin-top: 16px; }
+.gm-a2-pro-actions { display: grid; gap: 8px; }
+.gm-a2-pro-actions > :not([data-gm-checkout="pro_trial"]) + [data-a2-direct] { display: none; }
 .gm-a2-btn--out { background: #fff; color: var(--a2-acc); border: 1.5px solid #D9D0F2; box-shadow: none; }
 .gm-a2-btn--out:hover { background: var(--a2-tint); }
 .gm-a2-card__inc { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--gm-line); }
