@@ -215,6 +215,10 @@
     .gm-ad-consent a { color: #ddd7ff; text-decoration: underline; }
     .gm-ad-consent__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .gm-ad-consent__actions button { flex: 1 1 auto; }
+    .gm-ad-consent details { margin-top: 0.5rem; font-size: 0.875rem; }
+    .gm-ad-consent summary,
+    .gm-ad-consent label { min-height: 44px; align-content: center; cursor: pointer; }
+    .gm-ad-consent label { display: flex; align-items: center; gap: 0.5rem; }
     #gm-ad-consent-settings { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
     @media (max-width: 600px) {
       .gm-ad-consent {
@@ -246,16 +250,27 @@
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function(){dataLayer.push(arguments);};
     (function () {
-      var storageKey = 'gm-landing-google-ads-consent-v1';
+      var storageKey = 'gm_checkout_privacy';
+      var legacyKey = 'gm-landing-google-ads-consent-v1';
       var ttl = 180 * 24 * 60 * 60 * 1000;
       var liveAds = location.hostname === 'ai-csapat.genmarketer.hu' && location.protocol === 'https:';
       function readChoice() {
         try {
           var saved = JSON.parse(localStorage.getItem(storageKey));
+          if (saved && typeof saved.analytics === 'boolean' && typeof saved.ads === 'boolean') return saved;
+        } catch (_) {}
+        return null;
+      }
+      function readLegacyAds() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(legacyKey));
           if (!saved || typeof saved.allowed !== 'boolean' || !Number.isFinite(saved.at)) return null;
           var age = Date.now() - saved.at;
           return age >= 0 && age < ttl ? saved.allowed : null;
         } catch (_) { return null; }
+      }
+      function clearLegacyAds() {
+        try { localStorage.removeItem(legacyKey); } catch (_) {}
       }
       function setAdConsent(command, allowed) {
         var value = allowed ? 'granted' : 'denied';
@@ -264,9 +279,11 @@
         });
       }
       var choice = liveAds ? readChoice() : null;
+      function adsAllowed() { return choice ? choice.ads : readLegacyAds() === true; }
       if (liveAds) {
+        if (choice) clearLegacyAds();
         setAdConsent('default', false);
-        if (choice === true) setAdConsent('update', true);
+        if (adsAllowed()) setAdConsent('update', true);
       }
       window.gtag('set', 'url_passthrough', true);
       window.gtag('set', 'ads_data_redaction', liveAds);
@@ -274,6 +291,9 @@
       if (liveAds) document.addEventListener('DOMContentLoaded', function () {
         var panel = document.getElementById('gm-ad-consent');
         var settings = document.getElementById('gm-ad-consent-settings');
+        var details = panel.querySelector('details');
+        var analytics = panel.querySelector('[data-shared-consent-analytics]');
+        var ads = panel.querySelector('[data-shared-consent-ads]');
         var sticky = document.getElementById('gm-sticky-cta');
         var heroOffer = document.querySelector('#hero [data-gm-cta="hero"][data-gm-package="pro_trial"]');
         var panelTop;
@@ -290,6 +310,12 @@
           showCoveredOffer();
         }
         function showPanel(show) {
+          if (show) {
+            analytics.checked = !!choice && choice.analytics;
+            ads.checked = adsAllowed();
+          } else {
+            details.open = false;
+          }
           panel.hidden = !show;
           settings.setAttribute('aria-expanded', String(show));
           positionSticky();
@@ -298,6 +324,7 @@
         }
         showPanel(choice === null);
         window.addEventListener('resize', positionSticky);
+        details.addEventListener('toggle', positionSticky);
         if (window.ResizeObserver) new ResizeObserver(positionSticky).observe(panel);
         settings.addEventListener('click', function () {
           openedFromSettings = true;
@@ -306,19 +333,32 @@
         });
         panel.querySelectorAll('[data-ad-consent]').forEach(function (button) {
           button.addEventListener('click', function () {
-            choice = button.dataset.adConsent === 'allow';
-            try { localStorage.setItem(storageKey, JSON.stringify({ allowed: choice, at: Date.now() })); } catch (_) {}
-            setAdConsent('update', choice);
+            var action = button.dataset.adConsent;
+            choice = {
+              analytics: action === 'save' ? analytics.checked : action === 'allow',
+              ads: action === 'save' ? ads.checked : action === 'allow'
+            };
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(choice));
+              clearLegacyAds();
+            } catch (_) {}
+            setAdConsent('update', choice.ads);
             showPanel(false);
             if (openedFromSettings) settings.focus();
             openedFromSettings = false;
           });
         });
-        window.addEventListener('storage', function (event) {
-          if (event.key !== storageKey && event.key !== null) return;
+        function rereadChoice() {
           choice = readChoice();
-          setAdConsent('update', choice === true);
+          if (choice) clearLegacyAds();
+          setAdConsent('update', adsAllowed());
           showPanel(choice === null);
+        }
+        window.addEventListener('storage', function (event) {
+          if (event.key === storageKey || event.key === null || (event.key === legacyKey && !choice)) rereadChoice();
+        });
+        window.addEventListener('pageshow', function (event) {
+          if (event.persisted) rereadChoice();
         });
       });
       if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
@@ -1706,7 +1746,7 @@
         <a href="https://genmarketer.hu/adatkezelesi-tajekoztato/" target="_blank" rel="noopener">Adatkezelési tájékoztató<span class="gm-sr"> (új lapon nyílik)</span></a>
         <a href="https://genmarketer.hu/altalanos-szerzodesi-feltetelek/" target="_blank" rel="noopener">Általános szerződési feltételek<span class="gm-sr"> (új lapon nyílik)</span></a>
         <a href="https://genmarketer.hu/cookie-tajekoztato/" target="_blank" rel="noopener">Cookie-tájékoztató<span class="gm-sr"> (új lapon nyílik)</span></a>
-        <button id="gm-ad-consent-settings" type="button" aria-controls="gm-ad-consent" aria-expanded="false" hidden>Google-hirdetési beállítások</button>
+        <button id="gm-ad-consent-settings" type="button" aria-controls="gm-ad-consent" aria-expanded="false" hidden>Mérési beállítások</button>
         <a href="mailto:info@genmarketer.hu">info@genmarketer.hu</a>
         <a href="https://genmarketer.hu/" target="_blank" rel="noopener">GENmarketer.hu<span class="gm-sr"> (új lapon nyílik)</span></a>
       </nav>
@@ -1715,12 +1755,19 @@
   </footer>
 
   <aside class="gm-ad-consent" id="gm-ad-consent" aria-labelledby="gm-ad-consent-title" hidden>
-    <h2 id="gm-ad-consent-title" tabindex="-1">Google-hirdetési sütik</h2>
-    <p>Engedélyezed, hogy a Google mérje és személyre szabja a hirdetéseinket? A választásod a láblécben módosítható. <a href="https://business.safety.google/privacy/" target="_blank" rel="noopener" aria-label="Google-adatkezelés (új lapon nyílik)">Google-adatkezelés</a></p>
+    <h2 id="gm-ad-consent-title" tabindex="-1">Mérési beállítások</h2>
+    <p>A választásod a Google-hirdetésekre és a pénztár opcionális méréseire érvényes.</p>
     <div class="gm-ad-consent__actions">
-      <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="deny">Elutasítom</button>
-      <button class="gm-btn gm-btn--primary" type="button" data-ad-consent="allow">Engedélyezem</button>
+      <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="deny">Csak a szükségesek</button>
+      <button class="gm-btn gm-btn--primary" type="button" data-ad-consent="allow">Összes engedélyezése</button>
     </div>
+    <details>
+      <summary>Testreszabás</summary>
+      <label><input type="checkbox" data-shared-consent-analytics> A pénztár használatának mérése</label>
+      <label><input type="checkbox" data-shared-consent-ads> Hirdetések mérése és személyre szabása</label>
+      <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="save">Választás mentése</button>
+      <p><a href="https://business.safety.google/privacy/" target="_blank" rel="noopener" aria-label="Google-adatkezelés (új lapon nyílik)">Google-adatkezelés</a></p>
+    </details>
   </aside>
 
   <!-- LIGHTBOX (proof nagyítás) -->
