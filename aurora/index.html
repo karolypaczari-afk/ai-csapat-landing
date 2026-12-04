@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Böngészőhiba-jelző. SZÁNDÉKOSAN az első futó script: csak az a hiba kapható el,
+       ami a figyelő felállása UTÁN keletkezik. A fő index.html `gm:client-errors`
+       blokkjának másolata a teljes soros megjegyzések nélkül (az indoklás ott olvasható);
+       az egyezést a tests/aurora.mjs méri. Saját végpontra küld (api/hu-client-error.php),
+       harmadik félnek nem; localhoston nem fut. -->
+  <!-- gm:client-errors:start -->
+  <script>
+    (function () {
+      var h = location.hostname;
+      if (h === 'localhost' || h === '127.0.0.1') return;
+      var ENDPOINT = '/api/hu-client-error.php', MAX = 5, sent = 0, seen = {};
+      var ORIGIN = location.protocol + '//' + location.host;
+      function own(u) { return typeof u === 'string' && u.indexOf(ORIGIN + '/') === 0; }
+      function path(u) { return String(u || '').split(/[?#]/)[0].slice(ORIGIN.length); }
+      function clip(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; }
+      function msg(s) { return clip(String(s == null ? '' : s).replace(/((?:https?:)?\/\/[^\s?#"'()]*)[?#][^\s"'()]*/g, '$1'), 300); }
+      function stack(e) { return clip(String((e && e.stack) || '').replace(/[?#][^\s)]*?(?=(?::\d+){1,2}\)?(?:\s|$))|[?#][^\s)]*/g, ''), 1500); }
+      function ours(s) {
+        var parts = String(s).split(ORIGIN + '/'), i, m;
+        for (i = 1; i < parts.length; i++) {
+          m = /^([^\s):]*)(?::(\d+))?/.exec(parts[i]);
+          if ('/' + m[1] !== location.pathname || +m[2] > 1) return true;
+        }
+        return false;
+      }
+      function send(r) {
+        var key = r.kind + '|' + r.message + '|' + r.source + '|' + r.line;
+        if (sent >= MAX || seen[key]) return;
+        seen[key] = 1; sent++;
+        r.page = location.pathname;
+        var body = JSON.stringify(r);
+        try {
+          if (navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, new Blob([body], { type: 'text/plain' }))) return;
+          if (window.fetch) fetch(ENDPOINT, { method: 'POST', body: body, keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain' } })['catch'](function () {});
+        } catch (e) {}
+      }
+      window.addEventListener('error', function (ev) {
+        var t = ev.target;
+        if (t && t !== window && t.tagName) {
+          var src = t.currentSrc || t.src || t.href || '';
+          if (own(src)) send({ kind: 'resource', message: t.tagName.toLowerCase() + ' nem töltődött be', source: path(src), line: 0, col: 0, stack: '' });
+          return;
+        }
+        if (!own(ev.filename)) return;
+        if (path(ev.filename) === location.pathname && (ev.lineno | 0) === 1) return;
+        send({ kind: 'error', message: msg(ev.message), source: path(ev.filename), line: ev.lineno | 0, col: ev.colno | 0, stack: stack(ev.error) });
+      }, true);
+      window.addEventListener('unhandledrejection', function (ev) {
+        var s = stack(ev.reason);
+        if (!ours(s)) return;
+        send({ kind: 'rejection', message: msg((ev.reason && ev.reason.message) || ev.reason), source: '', line: 0, col: 0, stack: s });
+      });
+      window.gmReportError = function (err, tag) {
+        send({ kind: 'caught', message: msg(tag + ': ' + ((err && err.message) || err)), source: '', line: 0, col: 0, stack: stack(err) });
+      };
+    })();
+  </script>
+  <!-- gm:client-errors:end -->
+  <title>AURORA - ingyenes Facebook Ads szakértő Claude-hoz és ChatGPT-hez | GENmarketer</title>
+  <meta name="description" content="Ingyenes Facebook Ads szakértő a saját Claude- vagy ChatGPT-fiókodba. Feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.">
+  <!-- Fizetett forgalomra készült oldal. Az indexelésről Tibor dönt; addig noindex, és a
+       sitemap.xml-ben sem szerepel. Ha indexelhető lesz, ezt a sort és a sitemapot EGYÜTT
+       kell átírni: a tests/aurora.mjs a kettő egyezését méri. -->
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#0B0B16">
+  <link rel="canonical" href="https://ai-csapat.genmarketer.hu/aurora/">
+  <!-- hreflang SZÁNDÉKOSAN nincs: az oldalnak nincs angol párja (a csali, a levelek és a
+       MailerLite-csoport is magyar), és a `.eu` snapshotba sem kerül be. -->
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="GENmarketer">
+  <meta property="og:url" content="https://ai-csapat.genmarketer.hu/aurora/">
+  <meta property="og:title" content="AURORA - ingyenes Facebook Ads szakértő Claude-hoz és ChatGPT-hez">
+  <meta property="og:description" content="Ingyenes Facebook Ads szakértő a saját Claude- vagy ChatGPT-fiókodba. Feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.">
+  <meta property="og:locale" content="hu_HU">
+  <meta name="twitter:card" content="summary">
+
+  <!-- A gtag.js és az fbevents.js a <head>-ből indul (lentebb). A preconnect a DNS + TLS
+       kézfogást hozza előre; a betűtípus önhosztolt, oda nem kell. -->
+  <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
+  <link rel="preconnect" href="https://connect.facebook.net" crossorigin>
+
+  <!-- Betűtípus: ÖNHOSZTOLT, gyökér-relatív úton (recept: assets/fonts/README.md). A magyar
+       ő és ű a latin-ext fájlban van, ezért mindkét Inter-fájl előtöltve megy. -->
+  <link rel="preload" href="/assets/fonts/inter-var-lat.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
+  <link rel="preload" href="/assets/fonts/inter-var-latext.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
+  <link rel="stylesheet" href="/css/fonts.css">
+  <!-- Önálló stíluslap: a fő landoló styles.css, hud.css és v5.css fájlja ide NEM töltődik be. -->
+  <link rel="stylesheet" href="/css/hu-aurora.css?v=20261204-aurora">
+
+  <!-- GA4 + hirdetési hozzájárulás. A hozzájárulási rész a fő index.html bootstrapjának
+       párja. A címkék a fő landolón 2026-12-04 óta GTM-ből töltődnek (17/#3731, a kód a
+       `_dev/gtm/hu-ai-csapat-landing-bootstrap.html` fájlban él), de a GTM csak a főoldalon
+       fut, ezért ez a lap a saját, közvetlen címkéit viszi. Erre az oldalra igazítva:
+       · a választás UGYANABBAN a kulcsban él (`gm_checkout_privacy`), tehát amit a látogató
+         a fő landolón választott, az itt is érvényes, és fordítva;
+       · a panel bekötéséből kimaradt a fő landoló ragadós CTA-sávjának igazítása (ilyen
+         elem itt nincs);
+       · Google Ads címke (AW) ezen az oldalon nincs: a csali Meta-kampányra készül.
+       Localhoston a GA4 nem fut (prod paritás a fő landolóval). -->
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function(){dataLayer.push(arguments);};
+    (function () {
+      var storageKey = 'gm_checkout_privacy';
+      var legacyKey = 'gm-landing-google-ads-consent-v1';
+      var ttl = 180 * 24 * 60 * 60 * 1000;
+      var liveAds = location.hostname === 'ai-csapat.genmarketer.hu' && location.protocol === 'https:';
+      function readChoice() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(storageKey));
+          if (saved && typeof saved.analytics === 'boolean' && typeof saved.ads === 'boolean') return saved;
+        } catch (_) {}
+        return null;
+      }
+      function readLegacyAds() {
+        try {
+          var saved = JSON.parse(localStorage.getItem(legacyKey));
+          if (!saved || typeof saved.allowed !== 'boolean' || !Number.isFinite(saved.at)) return null;
+          var age = Date.now() - saved.at;
+          return age >= 0 && age < ttl ? saved.allowed : null;
+        } catch (_) { return null; }
+      }
+      function clearLegacyAds() {
+        try { localStorage.removeItem(legacyKey); } catch (_) {}
+      }
+      function setAdConsent(command, allowed) {
+        var value = allowed ? 'granted' : 'denied';
+        window.gtag('consent', command, {
+          ad_storage: value, ad_user_data: value, ad_personalization: value
+        });
+      }
+      var choice = liveAds ? readChoice() : null;
+      function adsAllowed() { return choice ? choice.ads : readLegacyAds() === true; }
+      if (liveAds) {
+        if (choice) clearLegacyAds();
+        setAdConsent('default', false);
+        if (adsAllowed()) setAdConsent('update', true);
+      }
+      window.gtag('set', 'url_passthrough', true);
+      window.gtag('set', 'ads_data_redaction', liveAds);
+
+      if (liveAds) document.addEventListener('DOMContentLoaded', function () {
+        var panel = document.getElementById('gm-ad-consent');
+        var settings = document.getElementById('gm-ad-consent-settings');
+        var details = panel.querySelector('details');
+        var analytics = panel.querySelector('[data-shared-consent-analytics]');
+        var ads = panel.querySelector('[data-shared-consent-ads]');
+        var openedFromSettings = false;
+        // A lábléc elválasztó pontja a gombbal együtt jelenik meg, ezért a burkoló kap `hidden`-t.
+        document.getElementById('gm-ad-consent-settings-wrap').hidden = false;
+        function showPanel(show) {
+          if (show) {
+            analytics.checked = !!choice && choice.analytics;
+            ads.checked = adsAllowed();
+          } else {
+            details.open = false;
+          }
+          panel.hidden = !show;
+          settings.setAttribute('aria-expanded', String(show));
+        }
+        // A feltétel a fő landolóéval azonos: a `metaTrial` nélküli régi választás újra kérdez.
+        showPanel(choice === null || (choice.ads && choice.metaTrial !== true));
+        settings.addEventListener('click', function () {
+          openedFromSettings = true;
+          showPanel(true);
+          document.getElementById('gm-ad-consent-title').focus();
+        });
+        panel.querySelectorAll('[data-ad-consent]').forEach(function (button) {
+          button.addEventListener('click', function () {
+            var action = button.dataset.adConsent;
+            choice = {
+              analytics: action === 'save' ? analytics.checked : action === 'allow',
+              ads: action === 'save' ? ads.checked : action === 'allow'
+            };
+            choice.metaTrial = choice.ads;
+            try {
+              localStorage.setItem(storageKey, JSON.stringify(choice));
+              clearLegacyAds();
+            } catch (_) {}
+            setAdConsent('update', choice.ads);
+            showPanel(false);
+            if (openedFromSettings) settings.focus();
+            openedFromSettings = false;
+          });
+        });
+        function rereadChoice() {
+          choice = readChoice();
+          if (choice) clearLegacyAds();
+          setAdConsent('update', adsAllowed());
+          showPanel(choice === null || (choice.ads && choice.metaTrial !== true));
+        }
+        window.addEventListener('storage', function (event) {
+          if (event.key === storageKey || event.key === null || (event.key === legacyKey && !choice)) rereadChoice();
+        });
+        window.addEventListener('pageshow', function (event) {
+          if (event.persisted) rereadChoice();
+        });
+      });
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
+      var qs = new URLSearchParams(location.search);
+      var isHttps = location.protocol === 'https:';
+      var cfg = {
+        lang: (document.documentElement.lang || 'hu').slice(0, 2).toLowerCase(),
+        content_group: 'landing-aurora-csali',
+        page_category: 'lead-magnet',
+        // A `source`, `medium`, `campaign`, `term`, `content` kulcs a GA4-ben FOGLALT (manual
+        // traffic source): custom paraméterként felülírná a valódi forgalmi forrást. A fő
+        // landolón ez egyszer már megtörtént (2026-08-08), ezért a kulcs neve `gm_source`.
+        gm_source: 'aurora-csali-landing',
+        service_category: 'ai-marketing-training',
+        service_slug: 'aurora-csali',
+        cookie_domain: 'genmarketer.hu'
+      };
+      if (isHttps) cfg.cookie_flags = 'SameSite=Lax;Secure';
+      // gclid-et NEM küldünk paramként: a GA4 beépítetten gyűjti (reserved).
+      ['gbraid', 'wbraid', 'fbclid', 'msclkid'].forEach(function (k) {
+        var v = qs.get(k); if (v) cfg[k] = v;
+      });
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-1EV18K1256', cfg);
+    })();
+  </script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-1EV18K1256"></script>
+  <!-- Microsoft Clarity: a fő landoló GTM-címkéjének Clarity-kódjával azonos (localhoston nem fut). -->
+  <script type="text/javascript">
+    if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    (function(c,l,a,r,i,t,y){
+        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "x0aguuyezr");
+    }
+  </script>
+  <!-- Meta Pixel: böngészőoldali PageView, a fő landoló GTM-címkéjének Pixel-kódjával azonos
+       sütikkel és azonosítókkal; csak a `content_category` oldal-specifikus. A Lead eseményt a
+       js/hu-aurora.js küldi sikeres feliratkozáskor. Szerveroldali (CAPI) párja a Lead
+       eseménynek nincs, ezért eventID nélkül megy. -->
+  <script>
+    (function () {
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
+      function cookieDomain() { return /\.genmarketer\.hu$/i.test(location.hostname) ? ';domain=.genmarketer.hu' : ''; }
+      function secureFlag() { return location.protocol === 'https:' ? ';Secure' : ''; }
+      function readCookie(name) {
+        var m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.$?*|{}()[\]\\/+^]/g, '\\$&') + '=([^;]*)'));
+        try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; }
+      }
+      function writeCookie(name, value, days) {
+        document.cookie = name + '=' + encodeURIComponent(value) + ';path=/;max-age=' + (days * 86400) + ';SameSite=Lax' + cookieDomain() + secureFlag();
+      }
+      function uid() {
+        return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
+      }
+      function fbCookieClickId(value) { var m = /^fb\.\d+\.\d+\.(.+)$/.exec(String(value || '')); return m ? m[1] : ''; }
+      function fbCookieMalformed(value) { var m = /^fb\.\d+\.(\d+)\.(.+)$/.exec(String(value || '')); return !!value && (!m || m[1].length !== 13); }
+      function repairLegacyFbc(value) { var m = /^fb\.(\d+)\.(\d{10})\.(.+)$/.exec(String(value || '')); return m ? 'fb.' + m[1] + '.' + (Number(m[2]) * 1000) + '.' + m[3] : ''; }
+      var qs = new URLSearchParams(location.search), now = Date.now();
+      var externalId = readCookie('pbid') || readCookie('gm_meta_ext_id') || ('gm_' + uid());
+      if (readCookie('gm_meta_ext_id') !== externalId) writeCookie('gm_meta_ext_id', externalId, 390);
+      if (!readCookie('pbid')) writeCookie('pbid', externalId, 390);
+      var fbclid = qs.get('fbclid'), fbc = readCookie('_fbc');
+      if (fbclid && (!fbc || fbCookieClickId(fbc) !== fbclid || fbCookieMalformed(fbc))) { fbc = fbCookieClickId(fbc) === fbclid && repairLegacyFbc(fbc) || 'fb.1.' + now + '.' + fbclid; writeCookie('_fbc', fbc, 90); }
+      else if (fbc && fbCookieMalformed(fbc)) {
+        fbc = repairLegacyFbc(fbc);
+        writeCookie('_fbc', fbc, fbc ? 90 : 0);
+      }
+      var fbp = readCookie('_fbp');
+      if (!fbp || fbCookieMalformed(fbp)) { fbp = 'fb.1.' + now + '.' + (fbCookieClickId(fbp) || Math.floor(Math.random() * 10000000000)); writeCookie('_fbp', fbp, 390); }
+      var pageViewEventId = 'gm-pageview-' + uid();
+      var pagePayload = {
+        content_name: document.title,
+        content_category: 'landing-aurora-csali',
+        action_source: 'website',
+        event_source_url: location.href,
+        language: (document.documentElement.lang || 'hu').slice(0, 2).toLowerCase(),
+        external_id: externalId,
+        fbp: fbp || undefined,
+        fbc: fbc || undefined
+      };
+      !function(f,b,e,v,n,t,s){
+        if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s);
+      }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '1866401038098751', { external_id: externalId, fbc: fbc || undefined, fbp: fbp || undefined });
+      fbq('track', 'PageView', pagePayload, { eventID: pageViewEventId });
+    })();
+  </script>
+  <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1866401038098751&amp;ev=PageView&amp;noscript=1"></noscript>
+
+  <script defer src="/js/hu-aurora.js?v=20261204-aurora"></script>
+</head>
+<body>
+<div class="gml" id="gml">
+  <header class="gml-top">
+    <div class="gml-w"><a class="gml-logo" href="/" aria-label="GENmarketer">GEN<span aria-hidden="true">✦</span>MARKETER</a><span>Ingyenes letöltés</span></div>
+  </header>
+  <section class="gml-hero">
+    <div class="gml-w">
+      <div class="gml-ha">
+        <p class="gml-mono gml-pill">INGYENES FACEBOOK SKILL</p>
+        <h1 class="gml-h1">Hogyan javíts a Facebook-hirdetéseiden? <span>AURORA percek alatt megmondja.</span></h1>
+        <p class="gml-lead">AURORA egy Facebook Ads szakértő, akit a saját Claude- vagy ChatGPT-fiókodba töltesz be. Megkérdezed, vagy feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.</p>
+      </div>
+      <div class="gml-card" data-gml-box>
+        <div class="gml-who"><img src="/assets/img/avatars-b/AURORA.webp" alt="AURORA" width="56" height="56"><div><strong>AURORA</strong>a Facebook Ads szakértő</div><span class="gml-tag">INGYENES</span></div>
+        <h2 class="gml-h3 gml-ask">Hova küldjük a letöltési linket?</h2>
+        <form class="gml-form" novalidate>
+          <label>Keresztnév<input class="gml-in" type="text" name="name" autocomplete="given-name" placeholder="Hogy szólíthatunk?"></label>
+          <label>E-mail-cím<input class="gml-in" type="email" name="email" autocomplete="email" inputmode="email" placeholder="nev@ceged.hu" required></label>
+          <p class="gml-help">Erre a címre küldjük a letöltési linket és a telepítési útmutatót.</p>
+          <p class="gml-err" role="alert"></p>
+          <button class="gml-btn" type="submit">Kérem AURORÁT ingyen</button>
+        </form>
+        <p class="gml-legal">A feliratkozással elfogadod az <a class="gml-link" href="https://genmarketer.hu/adatkezelesi-tajekoztato/" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>. A levelekről bármikor leiratkozhatsz.</p>
+        <div class="gml-done" role="status"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>
+          <h3 class="gml-h3">Kész! AURORA már úton van hozzád.</h3><p>Nézd meg a postafiókodat: a letöltési linket és a telepítési útmutatót a megadott e&#8209;mail-címre küldjük. Ha pár percen belül nem érkezik meg, nézz be a Promóciók és a Spam mappába is.</p></div>
+        <div class="gml-proof"><svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Eddig több mint 400-an kérték el.</div>
+      </div>
+      <div class="gml-hb">
+        <ul class="gml-ticks">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Kampánystruktúrát javasol az iparágadhoz és a büdzsédhez</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Megmondja, mit lát a hirdetéskezelő exportjában</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Átnézi a kreatívjaidat és a hirdetésszövegeidet</li>
+        </ul>
+        <div class="gml-compat"><span class="gml-mono">MŰKÖDIK:</span><span><img src="/assets/img/icon-chatgpt.svg" width="24" height="24" alt="">ChatGPT</span><span><img src="/assets/img/icon-claude.svg" width="24" height="24" alt="">Claude</span></div>
+      </div>
+    </div>
+  </section>
+  <section class="gml-sec">
+    <div class="gml-w">
+      <div class="gml-head">
+        <p class="gml-mono" style="color:#00748a">A LETÖLTÉS TARTALMA</p>
+        <h2 class="gml-h2">Mit kapsz az ingyenes letöltéssel?</h2></div>
+      <div class="gml-g3">
+        <div class="gml-box">
+          <div class="gml-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
+          <h3 class="gml-h3">AURORA, a Facebook Ads szakértő</h3><p>Egy ZIP-fájl, benne a szakértő tudása. A saját Claude- vagy ChatGPT-fiókodba töltöd be.</p></div>
+        <div class="gml-box">
+          <div class="gml-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+          <h3 class="gml-h3">Telepítési útmutató</h3><p>Lépésről lépésre megmutatja a betöltést Claude-ban és ChatGPT-ben is.</p></div>
+        <div class="gml-box">
+          <div class="gml-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></div>
+          <h3 class="gml-h3">Három induló kérdés</h3><p>Kész kérdések, amikkel már az első percben a saját hirdetéseidről kapsz választ.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="gml-sec gml-dark">
+    <div class="gml-w">
+      <div class="gml-head">
+        <p class="gml-mono">PÉLDÁK</p>
+        <h2 class="gml-h2">Ezt kérdezheted tőle már az első napon</h2></div>
+      <div class="gml-g3">
+        <div class="gml-q"><div><span class="gml-mono">KAMPÁNYSTRUKTÚRA</span><p>„Milyen Meta kampánystruktúrával induljak a saját iparágamban 200&nbsp;000&nbsp;Ft/hó büdzsével?”</p></div><div><img src="/assets/img/avatars-b/AURORA.webp" alt="" width="28" height="28">AURORA válaszol</div></div>
+        <div class="gml-q"><div><span class="gml-mono">EXPORT-ELEMZÉS</span><p>„Itt egy export az Ads Managerből. Mit látsz benne, mit csinálnál másképp?”</p></div><div><img src="/assets/img/avatars-b/AURORA.webp" alt="" width="28" height="28">AURORA válaszol</div></div>
+        <div class="gml-q"><div><span class="gml-mono">KREATÍVOK</span><p>„Elemezd a feltöltött kreatívjaimat: megfelelnek&#8209;e az Andromeda-szabályoknak, és elég változatosak&#8209;e?”</p></div><div><img src="/assets/img/avatars-b/AURORA.webp" alt="" width="28" height="28">AURORA válaszol</div></div>
+      </div>
+      <p class="gml-note">Abból dolgozik, amit megkérdezel tőle, és amit feltöltesz neki.</p>
+    </div>
+  </section>
+  <section class="gml-sec">
+    <div class="gml-w">
+      <section class="gma" id="gma" aria-label="Így töltöd be AURORÁT">
+        <div class="gma-head">
+          <p class="gma-eb">ÍGY TÖLTÖD BE</p>
+          <h2>Pár kattintás, és AURORA a saját AI-fiókodban dolgozik</h2>
+          <div class="gma-switch" role="tablist" aria-label="Felület">
+            <button role="tab" data-pf="claude" aria-selected="true">Claude</button>
+            <button role="tab" data-pf="chatgpt" aria-selected="false">ChatGPT</button>
+          </div>
+        </div>
+        <div class="gma-stage">
+          <div class="gma-win" aria-hidden="true">
+            <div class="gma-bar"><i></i><i></i><i></i><span class="gma-name">Claude</span></div>
+            <div class="gma-body"><aside class="gma-side"></aside>
+              <div class="gma-main"></div></div>
+            <svg class="gma-cur" viewBox="0 0 24 24"><path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z" fill="#0c0d0e" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="gma-prog" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="gma-foot">
+          <ol class="gma-steps"></ol>
+          <p class="gma-note">ChatGPT-ben a Skills fül csomagtól függ. Ha nálad nincs, a telepítési útmutató megmutatja a projektes megoldást.</p>
+        </div>
+      </section>
+    </div>
+  </section>
+  <section class="gml-sec gml-faqsec"><div class="gml-w gml-faq">
+      <div class="gml-head">
+        <p class="gml-mono" style="color:#00748a">GYIK</p>
+        <h2 class="gml-h2">Gyakori kérdések</h2></div>
+      <div>
+        <details open><summary>Tényleg ingyenes?</summary><p>Igen. Csak a keresztnevedet és az e&#8209;mail-címedet kérjük.</p></details>
+        <details><summary>Mi kell hozzá?</summary><p>Egy Claude- vagy ChatGPT-fiók. A telepítési útmutató mindkettőhöz megmutatja a lépéseket.</p></details>
+        <details><summary>Látja a hirdetési fiókomat?</summary><p>Nem. Abból dolgozik, amit megkérdezel tőle, és amit feltöltesz neki, például a hirdetéskezelőből letöltött exportból.</p></details>
+        <details><summary>Mennyire friss a tudása?</summary><p>A letölthető változat AURORA 2026 nyári tudását tartalmazza, és nem frissül. A folyamatosan frissülő AURORA az AI csapat része.</p></details>
+        <details><summary>Milyen leveleket kapok?</summary><p>Elsőként a letöltési linket és a telepítési útmutatót. Utána néhány levelet AURORÁRÓL és az AI csapatról. Bármikor leiratkozhatsz.</p></details>
+      </div>
+    </div>
+  </section>
+  <section class="gml-sec gml-end">
+    <div class="gml-w">
+      <p class="gml-mono">INGYENES FACEBOOK SKILL</p>
+      <h2 class="gml-h2">Kérd el AURORÁT, és kérdezz tőle még ma</h2>
+      <p class="gml-sub">A letöltési linket és a telepítési útmutatót e&#8209;mailben küldjük.</p>
+      <div class="gml-row" data-gml-box>
+        <form class="gml-form" novalidate>
+          <label>Keresztnév<input class="gml-in" type="text" name="name" autocomplete="given-name" placeholder="Hogy szólíthatunk?"></label>
+          <label>E-mail-cím<input class="gml-in" type="email" name="email" autocomplete="email" inputmode="email" placeholder="nev@ceged.hu" required></label>
+          <button class="gml-btn" type="submit">Kérem AURORÁT ingyen</button>
+          <p class="gml-err" role="alert"></p>
+        </form>
+        <div class="gml-done" role="status"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>
+          <h3 class="gml-h3">Kész! AURORA már úton van hozzád.</h3><p>Nézd meg a postafiókodat: a letöltési linket és a telepítési útmutatót a megadott e&#8209;mail-címre küldjük. Ha pár percen belül nem érkezik meg, nézz be a Promóciók és a Spam mappába is.</p></div>
+      </div>
+      <p class="gml-legal">A feliratkozással elfogadod az <a class="gml-link" href="https://genmarketer.hu/adatkezelesi-tajekoztato/" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>. A levelekről bármikor leiratkozhatsz.</p>
+    </div>
+  </section>
+  <footer class="gml-foot">
+    <div class="gml-w"><span>© 2026 GENmarketer</span><span><a href="https://genmarketer.hu/adatkezelesi-tajekoztato/" target="_blank" rel="noopener">Adatkezelés</a> · <a href="https://genmarketer.hu/altalanos-szerzodesi-feltetelek/" target="_blank" rel="noopener">ÁSZF</a> · <a href="https://genmarketer.hu/cookie-tajekoztato/" target="_blank" rel="noopener">Cookie</a><span id="gm-ad-consent-settings-wrap" hidden> · <button id="gm-ad-consent-settings" type="button" aria-controls="gm-ad-consent" aria-expanded="false">Mérési beállítások</button></span></span></div>
+  </footer>
+</div>
+
+<!-- Mérési beállítások. A szöveg és a működés a fő landoló paneljével azonos, mert a
+     választás közös (`gm_checkout_privacy`): a fő landolóra és annak pénztárára is érvényes.
+     Csak az éles hoszton jelenik meg (a <head> bootstrapja köti be). -->
+<aside class="gm-ad-consent" id="gm-ad-consent" aria-labelledby="gm-ad-consent-title" hidden>
+  <h2 id="gm-ad-consent-title" tabindex="-1">Mérési beállítások</h2>
+  <p>Választhatsz a Google- és Meta-hirdetések méréséről és a pénztár használatának méréséről.</p>
+  <div class="gm-ad-consent__actions">
+    <button type="button" data-ad-consent="deny">Csak a szükségesek</button>
+    <button type="button" data-ad-consent="allow">Összes engedélyezése</button>
+  </div>
+  <details>
+    <summary>Testreszabás</summary>
+    <label><input type="checkbox" data-shared-consent-analytics> A pénztár használatának mérése</label>
+    <label><input type="checkbox" data-shared-consent-ads> Hirdetések mérése és személyre szabása</label>
+    <button type="button" data-ad-consent="save">Választás mentése</button>
+    <p><a href="https://business.safety.google/privacy/" target="_blank" rel="noopener" aria-label="Google-adatkezelés (új lapon nyílik)">Google-adatkezelés</a> · <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta-adatkezelés</a></p>
+  </details>
+</aside>
+</body>
+</html>

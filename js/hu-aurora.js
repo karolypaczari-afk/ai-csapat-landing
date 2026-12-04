@@ -1,0 +1,306 @@
+/**
+ * AURORA csali-landoló: ai-csapat.genmarketer.hu/aurora/
+ *
+ * Két független rész, mindkettő csak ezen az oldalon fut:
+ *   1. feliratkozó űrlap (két példány: a hero kártyájában és a záró sávban),
+ *   2. az „Így töltöd be” animáció (Claude / ChatGPT váltóval).
+ *
+ * A fájlnév szándékosan `hu-` előtagú: a `.eu` snapshot
+ * (deploy/build-eu-snapshot.mjs) a `hu-` előtagú css/js fájlokat kihagyja,
+ * ez az oldal pedig csak magyarul létezik.
+ *
+ * A fő landoló app.js-e, data.js-e ide NEM töltődik be: az oldal önálló.
+ */
+(function () {
+  'use strict';
+
+  /* ======================================================================
+     1. Feliratkozó űrlap
+     ----------------------------------------------------------------------
+     A MailerLite beágyazott űrlapjának végpontjára küld, átirányítás nélkül.
+     Siker után MINDKÉT űrlapdoboz köszönő állapotra vált, és egy
+     munkamenetben csak egy sikeres küldés megy ki.
+
+     Tesztelés: valódi feliratkozót ez a végpont HOZ LÉTRE (és levelet indít).
+     Próbához hibás címet használj, a sikeres ágat a tests/aurora.mjs
+     helyettesített végponttal méri.
+     ====================================================================== */
+  var ENDPOINT = 'https://assets.mailerlite.com/jsonp/2243260/forms/205910482391926028/subscribe';
+  var EMAIL_RE = /^[^ @]+@[^ @]+[.][^ @]{2,}$/;
+  var MSG_EMAIL = 'Nézd meg az e-mail-címet, valami nem stimmel benne.';
+  var MSG_RETRY = 'Most nem sikerült elküldeni. Próbáld újra pár perc múlva.';
+  var BTN_IDLE = 'Kérem AURORÁT ingyen';
+  var BTN_BUSY = 'Küldjük...';
+
+  function initForm() {
+    var root = document.getElementById('gml');
+    if (!root) return;
+    var boxes = root.querySelectorAll('[data-gml-box]');
+    var sent = false;
+
+    // Mindhárom hívás csak akkor fut, ha a globális létezik (a mérőkódok a
+    // <head>-ben indulnak, localhoston nem).
+    function track() {
+      try {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ event: 'generate_lead', lead_type: 'aurora_csali' });
+      } catch (e) {}
+      try {
+        if (typeof window.fbq === 'function') window.fbq('track', 'Lead', { content_name: 'AURORA csali' });
+      } catch (e) {}
+      try {
+        if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { lead_type: 'aurora_csali' });
+      } catch (e) {}
+    }
+
+    function done() {
+      sent = true;
+      boxes.forEach(function (b) { b.classList.add('gml-sent'); });
+      track();
+    }
+
+    root.querySelectorAll('.gml-form').forEach(function (f) {
+      f.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        if (sent) return;
+        var err = f.querySelector('.gml-err');
+        var btn = f.querySelector('.gml-btn');
+        var emailEl = f.elements.namedItem('email');
+        var email = emailEl.value.trim();
+        var name = f.elements.namedItem('name').value.trim();
+
+        function fail(message) {
+          err.textContent = message;
+          err.classList.add('on');
+          btn.disabled = false;
+          btn.textContent = BTN_IDLE;
+        }
+
+        err.classList.remove('on');
+        if (!EMAIL_RE.test(email)) {
+          fail(MSG_EMAIL);
+          emailEl.focus();
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = BTN_BUSY;
+
+        var fd = new FormData();
+        fd.append('fields[email]', email);
+        if (name) fd.append('fields[name]', name);
+        fd.append('ml-submit', '1');
+        fd.append('anticsrf', 'true');
+
+        fetch(ENDPOINT, { method: 'POST', body: fd })
+          .then(function (r) { return r.json(); })
+          .then(function (j) {
+            if (j && j.success) done();
+            else if (j && j.errors && j.errors.fields && j.errors.fields.email) fail(MSG_EMAIL);
+            else fail(MSG_RETRY);
+          })
+          .catch(function (error) {
+            // A látogató hibaüzenetet kap; a saját hibajelzőnk (a <head>-ben, csak
+            // éles hoszton él) pedig megtudja, hogy az űrlap nem tudott küldeni.
+            if (typeof window.gmReportError === 'function') window.gmReportError(error, 'aurora-form');
+            fail(MSG_RETRY);
+          });
+      });
+    });
+  }
+
+  /* ======================================================================
+     2. „Így töltöd be” animáció
+     ----------------------------------------------------------------------
+     Négy lépés, lépésenként DUR ms, automatikus körforgással. A lépések és a
+     Claude/ChatGPT váltó kattinthatók: kattintásra az adott lépésről indul
+     újra. `prefers-reduced-motion` mellett nincs automatikus léptetés, és a
+     késleltetett elemek azonnal megjelennek.
+
+     A felületek angol menüneveit NEM fordítjuk le: a látogató ezeket a
+     feliratokat keresi a saját fiókjában.
+     ====================================================================== */
+  var AV = '/assets/img/avatars-b/AURORA.webp';
+  var DUR = 3400;
+
+  var P = {
+    claude: {
+      name: 'Claude',
+      side: ['New chat', 'Projects', 'Customize'],
+      title: 'Customize',
+      tabs: ['Skills', 'Connectors'],
+      hi1: 'Skills',
+      btn: '+',
+      menu: ['+ Create skill', 'Upload a skill'],
+      hi2: 'Upload a skill',
+      state: '<span class="gma-tog gma-late" data-late="1300"></span>',
+      cap: [
+        'Nyisd meg: Customize → Skills',
+        'Kattints a + gombra: Create skill → Upload a skill',
+        'Válaszd ki a letöltött ZIP-et, kicsomagolás nélkül',
+        'Nyiss új beszélgetést, és kérdezz'
+      ]
+    },
+    chatgpt: {
+      name: 'ChatGPT',
+      side: ['New chat', 'Projects', 'Plugins'],
+      title: 'Plugin Directory',
+      tabs: ['Plugins', 'Skills'],
+      hi1: 'Skills',
+      btn: 'Add',
+      menu: ['Create with chat', 'Create with editor', 'Upload from your computer'],
+      hi2: 'Upload from your computer',
+      state: '<span class="gma-badge gma-late" data-late="1300">Installed</span>',
+      cap: [
+        'Nyisd meg: Plugins → Skills',
+        'Kattints: Add → Upload from your computer',
+        'Válaszd ki a letöltött ZIP-et',
+        'Nyiss új beszélgetést, és kérdezz'
+      ]
+    }
+  };
+
+  function initAnimation() {
+    var root = document.getElementById('gma');
+    if (!root) return;
+    var win = root.querySelector('.gma-win');
+    var side = root.querySelector('.gma-side');
+    var main = root.querySelector('.gma-main');
+    var cur = root.querySelector('.gma-cur');
+    var stepsEl = root.querySelector('.gma-steps');
+    var prog = root.querySelectorAll('.gma-prog i');
+    var nameEl = root.querySelector('.gma-name');
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var pf = 'claude';
+    var timers = [];
+    var auto = null;
+
+    root.style.setProperty('--gma-dur', DUR + 'ms');
+
+    function later(fn, ms) { timers.push(setTimeout(fn, reduce ? 0 : ms)); }
+    function clear() { timers.forEach(clearTimeout); timers = []; clearTimeout(auto); }
+
+    function render() {
+      var c = P[pf];
+      nameEl.textContent = c.name;
+
+      side.innerHTML = c.side.map(function (s, i) {
+        return '<div data-i="' + i + '">' + s + '</div>';
+      }).join('');
+
+      main.innerHTML = [
+        // 1. képernyő: a Skills fül
+        '<div class="gma-scr"><p class="gma-t">' + c.title + '</p><div class="gma-tabs">' +
+          c.tabs.map(function (s) {
+            return '<span class="gma-pill"' + (s === c.hi1 ? ' data-hi' : '') + '>' + s + '</span>';
+          }).join('') +
+          '</div><div class="gma-sk"></div><div class="gma-sk"></div></div>',
+
+        // 2. képernyő: a feltöltés menüpontja
+        '<div class="gma-scr"><div class="gma-row"><p class="gma-t">Skills</p><span class="gma-btn">' + c.btn + '</span></div>' +
+          '<div class="gma-menu gma-late" data-late="800">' +
+          c.menu.map(function (s) {
+            return '<div class="gma-mi"' + (s === c.hi2 ? ' data-hi' : '') + '>' + s + '</div>';
+          }).join('') +
+          '</div></div>',
+
+        // 3. képernyő: a ZIP feltöltve, a skill bekapcsolva
+        '<div class="gma-scr"><p class="gma-t">Skills</p>' +
+          '<div class="gma-chip gma-late" data-late="250">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+          '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>AURORA.zip</div>' +
+          '<div class="gma-skill gma-late" data-late="800"><img src="' + AV + '" alt=""><div><strong>AURORA</strong>Facebook Ads szakértő</div>' +
+          c.state + '</div><div class="gma-sk"></div></div>',
+
+        // 4. képernyő: az első kérdés
+        '<div class="gma-scr"><div class="gma-q gma-late" data-late="250">Milyen kampánystruktúrával induljak 200&nbsp;000&nbsp;Ft/hó büdzsével?</div>' +
+          '<div class="gma-a gma-late" data-late="1000"><img src="' + AV + '" alt=""><div>AURORA' +
+          '<i class="gma-late" data-late="1300"></i>' +
+          '<i class="gma-late" data-late="1550" style="width:86%"></i>' +
+          '<i class="gma-late" data-late="1800" style="width:56%"></i></div></div></div>'
+      ].join('');
+
+      stepsEl.innerHTML = c.cap.map(function (s, i) {
+        return '<li><button type="button" data-step="' + i + '"><b>' + (i + 1) + '</b><span>' + s + '</span></button></li>';
+      }).join('');
+    }
+
+    // Az egérmutató helyét mérjük, nem beégetjük: a makett szélessége nézetenként más.
+    function moveTo(el) {
+      if (!el || !el.offsetParent) { cur.classList.remove('show'); return; }
+      var r = el.getBoundingClientRect();
+      var w = win.getBoundingClientRect();
+      cur.style.transform = 'translate(' + (r.left - w.left + r.width - 24) + 'px,' + (r.top - w.top + r.height / 2 - 2) + 'px)';
+      cur.classList.add('show');
+    }
+
+    function tap(el) {
+      if (!el) return;
+      el.classList.add('tap');
+      setTimeout(function () { el.classList.remove('tap'); }, 180);
+    }
+
+    function go(n) {
+      clear();
+      var scr = main.querySelectorAll('.gma-scr');
+      var s = scr[n];
+      var sideItems = side.querySelectorAll('div');
+
+      scr.forEach(function (e, i) { e.classList.toggle('on', i === n); });
+      root.querySelectorAll('.gma-late').forEach(function (e) { e.classList.remove('show'); });
+      root.querySelectorAll('.hi').forEach(function (e) { e.classList.remove('hi'); });
+      sideItems.forEach(function (e, i) { e.classList.toggle('on', n < 3 ? i === 2 : i === 0); });
+      stepsEl.querySelectorAll('button').forEach(function (e, i) { e.classList.toggle('on', i === n); });
+
+      prog.forEach(function (e) { e.classList.remove('on'); });
+      void prog[n].offsetWidth; // reflow, hogy a kitöltő-animáció elölről induljon
+      prog[n].classList.add('on');
+
+      s.querySelectorAll('[data-late]').forEach(function (e) {
+        later(function () { e.classList.add('show'); }, +e.dataset.late);
+      });
+
+      var hi = s.querySelector('[data-hi]');
+      if (n === 0) {
+        later(function () { moveTo(sideItems[2].offsetParent ? sideItems[2] : hi); }, 150);
+        later(function () { tap(sideItems[2]); }, 800);
+        later(function () { moveTo(hi); }, 1100);
+        later(function () { hi.classList.add('hi'); tap(hi); }, 1750);
+      } else if (n === 1) {
+        var b = s.querySelector('.gma-btn');
+        later(function () { moveTo(b); }, 150);
+        later(function () { tap(b); }, 750);
+        later(function () { moveTo(hi); }, 1250);
+        later(function () { hi.classList.add('hi'); tap(hi); }, 1900);
+      } else {
+        cur.classList.remove('show');
+      }
+
+      if (!reduce) auto = setTimeout(function () { go((n + 1) % 4); }, DUR);
+    }
+
+    root.querySelector('.gma-switch').addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      pf = b.dataset.pf;
+      root.querySelectorAll('.gma-switch button').forEach(function (x) {
+        x.setAttribute('aria-selected', x === b ? 'true' : 'false');
+      });
+      render();
+      go(0);
+    });
+
+    stepsEl.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b) go(+b.dataset.step);
+    });
+
+    window.addEventListener('resize', function () { cur.classList.remove('show'); });
+
+    render();
+    go(0);
+  }
+
+  initForm();
+  initAnimation();
+})();
