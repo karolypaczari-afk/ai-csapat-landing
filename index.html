@@ -368,7 +368,7 @@
   <script data-gm-live-gtm>
     if (location.protocol === 'https:' && location.hostname === 'ai-csapat.genmarketer.hu' &&
         (location.pathname === '/' || location.pathname === '/index.html')) {
-      var gmTracking = window.gmAicsManagedTracking = { ga4Events: [] };
+      var gmTracking = window.gmAicsManagedTracking = { ga4Events: [], pendingEvents: [] };
       var gmGoogleCommands = window.gtag;
       window.gtag = function () {
         if (arguments[0] === 'event' && !gmTracking.googleReady) gmTracking.ga4Events.push(arguments);
@@ -386,9 +386,9 @@
       (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
       new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
       j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-      'https://www.googletagmanager.com/gtm.js?id='+i+dl+'&gm_rev=6';
+      'https://www.googletagmanager.com/gtm.js?id='+i+dl+'&gm_rev=10';
       j.onerror=function(){
-        var backup=d.createElement(s);backup.async=true;backup.src='/api/hu-gtm-script.php';
+        var backup=d.createElement(s);backup.async=true;backup.src='/api/hu-gtm-script.php?gm_rev=10';
         f.parentNode.insertBefore(backup,f);
       };
       f.parentNode.insertBefore(j,f);
@@ -403,7 +403,7 @@
   <script defer src="/js/data.js?v=20261029-a2"></script>
   <script defer src="/js/dashboards.js?v=20261005-qa"></script>
   <script defer src="/js/a2-pricing.js?v=20261202-v3"></script>
-  <script defer src="/js/app.js?v=20261204-gtm-cta"></script>
+  <script defer src="/js/app.js?v=20261204-gtm-events"></script>
 </head>
 <body>
 <div class="gm-lp">

@@ -535,13 +535,34 @@
     }
     return out;
   }
+  function trackGtm(channel, name, payload, eventID) {
+    var tracking = !EN && window.gmAicsManagedTracking;
+    if (!tracking || !tracking.sendEvent) return false;
+    tracking.sendEvent(channel, name, payload, eventID);
+    return true;
+  }
+  function trackInteraction(event, payload) {
+    try {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push(Object.assign({ event: event }, payload));
+      if (!trackGtm("ga4", event, payload)) {
+        var tracking = !EN && window.gmAicsManagedTracking;
+        if (tracking && tracking.pendingEvents) tracking.pendingEvents.push(["ga4", event, payload]);
+      }
+    } catch (e) {}
+  }
   function track(pkg, ctaId, isCheckout, el) {
     if (pkg === "pro_trial" && typeof window.gmTrialMetaAdsAllowed === "function" && window.gmTrialMetaAdsAllowed()) {
       var trialClick = null;
       if (!isCheckout && (ctaId === "header" || ctaId === "hero")) trialClick = "gm_trial_pricing_click";
       if (isCheckout && (ctaId === "pricing-pro" || ctaId === "pricing-table-pro")) trialClick = "gm_trial_checkout_click";
-      if (trialClick && typeof window.fbq === "function") {
-        try { window.fbq("trackSingleCustom", "1866401038098751", trialClick, { cta_type: ctaId }); } catch (e) {}
+      if (trialClick) {
+        try {
+          var trialPayload = { cta_type: ctaId };
+          if (!trackGtm("metaTrial", trialClick, trialPayload) && typeof window.fbq === "function") {
+            window.fbq("trackSingleCustom", "1866401038098751", trialClick, trialPayload);
+          }
+        } catch (e) {}
       }
     }
     var meta = PKG[pkg] || PKG[PKG_DEFAULT];
@@ -575,16 +596,25 @@
     if (isCheckout) {
       try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(Object.assign({ event: "gm_add_to_cart", event_id: cartEid, cta_id: ctaId || null, package: pkg, item_id: itemId, item_name: item.item_name, value: value, currency: CURRENCY }, lineItems, adAttrib)); } catch (e) {}
       if (!DOWNSTREAM_OWNS.ga4) {
-        try { if (typeof window.gtag === "function") window.gtag("event", "add_to_cart", Object.assign({ send_to: GA4_ID, event_id: cartEid, currency: CURRENCY, value: value, cta_type: ctaId || "checkout", items: items }, adAttrib)); } catch (e) {}
+        try {
+          var cartPayload = Object.assign({ event_id: cartEid, currency: CURRENCY, value: value, cta_type: ctaId || "checkout", items: items }, adAttrib);
+          if (!trackGtm("ga4", "add_to_cart", cartPayload) && typeof window.gtag === "function") window.gtag("event", "add_to_cart", Object.assign({ send_to: GA4_ID }, cartPayload));
+        } catch (e) {}
       }
       // A Google Ads konverzió KÜLÖN ágon dől el: a tudástár PYS-ében nincs Ads
       // conversion ID, tehát a magyar ágon ez az EGYETLEN forrás. Ha ezt a
       // Meta/GA4 kapcsolóval együtt némítanánk, a teljes Ads-mérés eltűnne.
       if (!DOWNSTREAM_OWNS.ads) {
-        try { if (typeof window.gtag === "function") window.gtag("event", "conversion", Object.assign({ send_to: ADS_ADD_TO_CART_SEND_TO, event_id: cartEid, currency: CURRENCY, value: value, cta_type: ctaId || "checkout" }, adAttrib)); } catch (e) {}
+        try {
+          var adsPayload = Object.assign({ event_id: cartEid, currency: CURRENCY, value: value, cta_type: ctaId || "checkout" }, adAttrib);
+          if (!trackGtm("ads", "conversion", adsPayload) && typeof window.gtag === "function") window.gtag("event", "conversion", Object.assign({ send_to: ADS_ADD_TO_CART_SEND_TO }, adsPayload));
+        } catch (e) {}
       }
       if (!DOWNSTREAM_OWNS.meta) {
-        try { if (typeof window.fbq === "function") window.fbq("track", "AddToCart", metaPayload(item, value, metaCookies, contentId, lines), { eventID: cartEid }); } catch (e) {}
+        try {
+          var metaCart = metaPayload(item, value, metaCookies, contentId, lines);
+          if (!trackGtm("meta", "AddToCart", metaCart, cartEid) && typeof window.fbq === "function") window.fbq("track", "AddToCart", metaCart, { eventID: cartEid });
+        } catch (e) {}
       }
     }
     try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(Object.assign({ event: "gm_cta_click", event_id: eid, cta_id: ctaId || null, package: pkg, item_id: itemId, item_name: item.item_name, value: value, currency: CURRENCY }, lineItems, adAttrib)); } catch (e) {}
@@ -609,11 +639,14 @@
     // pénztár az igazság-forrás, és a landoló MINDEN CTA-ra a `gm_cta_click`-et
     // küldi — a CRO-mérés így teljes marad, tölcsér-torzítás nélkül.
     if (isCheckout && !DOWNSTREAM_OWNS.ga4) {
-      try { if (typeof window.gtag === "function") window.gtag("event", "begin_checkout", Object.assign({ send_to: GA4_ID, event_id: eid, currency: CURRENCY, value: value, cta_type: ctaId || "cta", items: items }, adAttrib)); } catch (e) {}
+      try {
+        var checkoutPayload = Object.assign({ event_id: eid, currency: CURRENCY, value: value, cta_type: ctaId || "cta", items: items }, adAttrib);
+        if (!trackGtm("ga4", "begin_checkout", checkoutPayload) && typeof window.gtag === "function") window.gtag("event", "begin_checkout", Object.assign({ send_to: GA4_ID }, checkoutPayload));
+      } catch (e) {}
     } else {
       var ctaPayload = Object.assign({ event_id: eid, currency: CURRENCY, value: value, cta_type: ctaId || "cta", package: pkg }, adAttrib);
-      var handledByGtm = false;
-      if (!EN && typeof window.gmAicsGtmGa4Cta === "function") {
+      var handledByGtm = trackGtm("ga4", "gm_cta_click", ctaPayload);
+      if (!handledByGtm && !EN && typeof window.gmAicsGtmGa4Cta === "function") {
         try { handledByGtm = window.gmAicsGtmGa4Cta(ctaPayload) === true; } catch (e) {}
       }
       if (!handledByGtm) {
@@ -621,7 +654,10 @@
       }
     }
     if (isCheckout && !DOWNSTREAM_OWNS.meta) {
-      try { if (typeof window.fbq === "function") window.fbq("track", "InitiateCheckout", metaPayload(item, value, metaCookies, contentId, lines), { eventID: eid }); } catch (e) {}
+      try {
+        var metaCheckout = metaPayload(item, value, metaCookies, contentId, lines);
+        if (!trackGtm("meta", "InitiateCheckout", metaCheckout, eid) && typeof window.fbq === "function") window.fbq("track", "InitiateCheckout", metaCheckout, { eventID: eid });
+      } catch (e) {}
     }
   }
   // A landoló URL marketing-paramjait átvisszük a tudástár-checkoutra, hogy a
@@ -1563,16 +1599,19 @@
     } catch (e) {}
 
     try {
-      if (typeof window.gtag === "function") {
+      if (!trackGtm("ga4", event, payload) && typeof window.gtag === "function") {
         window.gtag("event", event, Object.assign({ send_to: GA4_ID }, payload));
       }
     } catch (e) {}
 
     if (opt.meta) {
-      try { if (typeof window.fbq === "function") window.fbq("trackCustom", opt.meta, payload); } catch (e) {}
+      try { if (!trackGtm("metaCustom", opt.meta, payload) && typeof window.fbq === "function") window.fbq("trackCustom", opt.meta, payload); } catch (e) {}
     }
     if (opt.clarityKey) {
-      try { if (typeof window.clarity === "function") window.clarity("set", opt.clarityKey, String(opt.clarityValue)); } catch (e) {}
+      try {
+        var clarityValue = String(opt.clarityValue);
+        if (!trackGtm("clarity", opt.clarityKey, clarityValue) && typeof window.clarity === "function") window.clarity("set", opt.clarityKey, clarityValue);
+      } catch (e) {}
     }
   }
 
@@ -1729,8 +1768,13 @@
         // vásárolt" — ebből épül a legerősebb remarketing-közönségünk. A többi
         // 11 szekció-nézet a Meta-oldalon csak zaj lenne (ld. a `signal` fejét).
         if (e.target.id === "arazas") {
-          try { if (typeof window.fbq === "function") window.fbq("trackCustom", "PricingReached", { section_order: seen }); } catch (err) {}
-          try { if (typeof window.clarity === "function") window.clarity("set", "reached_pricing", "1"); } catch (err) {}
+          try {
+            var priceSection = { section_order: seen };
+            if (!trackGtm("metaCustom", "PricingReached", priceSection) && typeof window.fbq === "function") window.fbq("trackCustom", "PricingReached", priceSection);
+          } catch (err) {}
+          try {
+            if (!trackGtm("clarity", "reached_pricing", "1") && typeof window.clarity === "function") window.clarity("set", "reached_pricing", "1");
+          } catch (err) {}
         }
       });
     }, { rootMargin: "-25% 0px -25% 0px", threshold: 0 });
@@ -1745,7 +1789,7 @@
   // Miért mérjük: a menü szándékosan diszkrét, mert egy landolón minden kifelé
   // mutató link a CTA konkurenciája. Ha ez a döntés rossz, azt látni akarjuk —
   // e nélkül a „nem tereli el a figyelmet" hiedelem marad, nem állítás. A jel
-  // TARTALOMMENTES dataLayer-push (nincs gtag/fbq hívás): a menü nem tölcsér-esemény,
+  // Navigációs esemény, a menü nem tölcsér-esemény,
   // és nem szabad, hogy beleszóljon a konverziós riportba.
   function wireHeaderMenu() {
     var menu = document.getElementById("gm-menu");
@@ -1761,10 +1805,7 @@
     });
     menu.querySelectorAll(".gm-menu__link").forEach(function (a) {
       a.addEventListener("click", function () {
-        try {
-          window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push({ event: "gm_nav_click", nav_target: a.getAttribute("href"), nav_label: (a.textContent || "").trim() });
-        } catch (e) {}
+        trackInteraction("gm_nav_click", { nav_target: a.getAttribute("href"), nav_label: (a.textContent || "").trim() });
         // A `target="_blank"` óta ez az oldal NEM navigál el, tehát a panel nyitva
         // maradna a látogató mögött — és nyitva is fogadná, amikor visszavált erre
         // a fülre. Bezárjuk, de a fókuszt NEM mozgatjuk: az új lap veszi át.
@@ -1845,7 +1886,7 @@
       if (btn) {
         btn.addEventListener("click", function () {
           btn.remove(); video.controls = true; video.muted = false; video.play().catch(function () {});
-          try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: "gm_video_play", video_id: video.getAttribute("data-gm-video") || null }); } catch (e) {}
+          trackInteraction("gm_video_play", { video_id: video.getAttribute("data-gm-video") || null });
         });
       }
       var muteBtn = fig.querySelector(".gm-video__mute");
@@ -2141,8 +2182,7 @@
       var contents = Object.keys(PKG).map(function (k, i) {
         return { id: ids[i], quantity: 1, item_price: items[i].price };
       });
-      if (typeof window.fbq === "function") {
-        window.fbq("track", "ViewContent", {
+      var metaView = {
           content_name: document.title,
           content_category: "AI marketing training",
           content_ids: ids,
@@ -2157,10 +2197,13 @@
           external_id: metaCookies.externalId || undefined,
           fbp: metaCookies.fbp || undefined,
           fbc: metaCookies.fbc || undefined
-        }, { eventID: eid });
+      };
+      if (!trackGtm("meta", "ViewContent", metaView, eid) && typeof window.fbq === "function") {
+        window.fbq("track", "ViewContent", metaView, { eventID: eid });
       }
-      if (typeof window.gtag === "function") {
-        window.gtag("event", "view_item", Object.assign({ send_to: GA4_ID, event_id: eid, currency: CURRENCY, value: value, items: items }, adAttrib));
+      var viewPayload = Object.assign({ event_id: eid, currency: CURRENCY, value: value, items: items }, adAttrib);
+      if (!trackGtm("ga4", "view_item", viewPayload) && typeof window.gtag === "function") {
+        window.gtag("event", "view_item", Object.assign({ send_to: GA4_ID }, viewPayload));
       }
     } catch (e) {}
   }
@@ -2200,7 +2243,7 @@
           p.classList.toggle("is-active", on);
           if (on) p.removeAttribute("hidden"); else p.setAttribute("hidden", "");
         });
-        try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: "gm_ws_tab", ws_tab: key }); } catch (e) {}
+        trackInteraction("gm_ws_tab", { ws_tab: key });
       });
     });
     panels.forEach(function (panel) {
@@ -2253,7 +2296,7 @@
         tab.click();
         var step = panel.querySelector('[data-ws-step="' + stepIdx + '"]');
         if (step) step.click();
-        try { window.dataLayer = window.dataLayer || []; window.dataLayer.push({ event: "gm_top3_click", ws_tab: key, ws_step: stepIdx }); } catch (e) {}
+        trackInteraction("gm_top3_click", { ws_tab: key, ws_step: stepIdx });
         requestAnimationFrame(function () {
           var target = window.innerWidth < 900 ? (panel.querySelector('[data-ws-work="' + stepIdx + '"]') || panel) : host;
           target.scrollIntoView({ behavior: "smooth", block: "start" });
