@@ -84,7 +84,6 @@
   <!-- A gtag.js és az fbevents.js a <head>-ből indul (lentebb). A preconnect a DNS + TLS
        kézfogást hozza előre; a betűtípus önhosztolt, oda nem kell. -->
   <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
-  <link rel="preconnect" href="https://connect.facebook.net" crossorigin>
 
   <!-- Betűtípus: ÖNHOSZTOLT, gyökér-relatív úton (recept: assets/fonts/README.md). A magyar
        ő és ű a latin-ext fájlban van, ezért mindkét Inter-fájl előtöltve megy. -->
@@ -203,103 +202,27 @@
           if (event.persisted) rereadChoice();
         });
       });
-      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
-      var qs = new URLSearchParams(location.search);
-      var isHttps = location.protocol === 'https:';
-      var cfg = {
-        lang: (document.documentElement.lang || 'hu').slice(0, 2).toLowerCase(),
-        content_group: 'landing-aurora-csali',
-        page_category: 'lead-magnet',
-        // A `source`, `medium`, `campaign`, `term`, `content` kulcs a GA4-ben FOGLALT (manual
-        // traffic source): custom paraméterként felülírná a valódi forgalmi forrást. A fő
-        // landolón ez egyszer már megtörtént (2026-08-08), ezért a kulcs neve `gm_source`.
-        gm_source: 'aurora-csali-landing',
-        service_category: 'ai-marketing-training',
-        service_slug: 'aurora-csali',
-        cookie_domain: 'genmarketer.hu'
-      };
-      if (isHttps) cfg.cookie_flags = 'SameSite=Lax;Secure';
-      // gclid-et NEM küldünk paramként: a GA4 beépítetten gyűjti (reserved).
-      ['gbraid', 'wbraid', 'fbclid', 'msclkid'].forEach(function (k) {
-        var v = qs.get(k); if (v) cfg[k] = v;
-      });
-      window.gtag('js', new Date());
-      window.gtag('config', 'G-1EV18K1256', cfg);
     })();
   </script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-1EV18K1256"></script>
-  <!-- Microsoft Clarity: a fő landoló GTM-címkéjének Clarity-kódjával azonos (localhoston nem fut). -->
-  <script type="text/javascript">
-    if (location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-    (function(c,l,a,r,i,t,y){
-        c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-        t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-        y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-    })(window, document, "clarity", "script", "x0aguuyezr");
+  <script data-gm-live-gtm>
+    if (location.origin === 'https://ai-csapat.genmarketer.hu' && /^\/aurora(?:\/(?:index\.html)?)?$/.test(location.pathname)) {
+      window.gmAuroraTracking = {};
+      (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+      new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+      j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+      'https://www.googletagmanager.com/gtm.js?id='+i+dl+'&gm_rev=aurora-storage-20261204';
+      j.onerror=function(){
+        var backup=d.createElement(s);backup.async=true;backup.src='/api/hu-gtm-script.php?gm_rev=aurora-storage-20261204';
+        f.parentNode.insertBefore(backup,f);
+      };
+      f.parentNode.insertBefore(j,f);
+      })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
   </script>
-  <!-- Meta Pixel: böngészőoldali PageView, a fő landoló GTM-címkéjének Pixel-kódjával azonos
-       sütikkel és azonosítókkal; csak a `content_category` oldal-specifikus. A Lead eseményt a
-       js/hu-aurora.js küldi sikeres feliratkozáskor. Szerveroldali (CAPI) párja a Lead
-       eseménynek nincs, ezért eventID nélkül megy. -->
-  <script>
-    (function () {
-      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
-      function cookieDomain() { return /\.genmarketer\.hu$/i.test(location.hostname) ? ';domain=.genmarketer.hu' : ''; }
-      function secureFlag() { return location.protocol === 'https:' ? ';Secure' : ''; }
-      function readCookie(name) {
-        var m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[.$?*|{}()[\]\\/+^]/g, '\\$&') + '=([^;]*)'));
-        try { return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; }
-      }
-      function writeCookie(name, value, days) {
-        document.cookie = name + '=' + encodeURIComponent(value) + ';path=/;max-age=' + (days * 86400) + ';SameSite=Lax' + cookieDomain() + secureFlag();
-      }
-      function uid() {
-        return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-' + Math.random().toString(36).slice(2);
-      }
-      function fbCookieClickId(value) { var m = /^fb\.\d+\.\d+\.(.+)$/.exec(String(value || '')); return m ? m[1] : ''; }
-      function fbCookieMalformed(value) { var m = /^fb\.\d+\.(\d+)\.(.+)$/.exec(String(value || '')); return !!value && (!m || m[1].length !== 13); }
-      function repairLegacyFbc(value) { var m = /^fb\.(\d+)\.(\d{10})\.(.+)$/.exec(String(value || '')); return m ? 'fb.' + m[1] + '.' + (Number(m[2]) * 1000) + '.' + m[3] : ''; }
-      var qs = new URLSearchParams(location.search), now = Date.now();
-      var externalId = readCookie('pbid') || readCookie('gm_meta_ext_id') || ('gm_' + uid());
-      if (readCookie('gm_meta_ext_id') !== externalId) writeCookie('gm_meta_ext_id', externalId, 390);
-      if (!readCookie('pbid')) writeCookie('pbid', externalId, 390);
-      var fbclid = qs.get('fbclid'), fbc = readCookie('_fbc');
-      if (fbclid && (!fbc || fbCookieClickId(fbc) !== fbclid || fbCookieMalformed(fbc))) { fbc = fbCookieClickId(fbc) === fbclid && repairLegacyFbc(fbc) || 'fb.1.' + now + '.' + fbclid; writeCookie('_fbc', fbc, 90); }
-      else if (fbc && fbCookieMalformed(fbc)) {
-        fbc = repairLegacyFbc(fbc);
-        writeCookie('_fbc', fbc, fbc ? 90 : 0);
-      }
-      var fbp = readCookie('_fbp');
-      if (!fbp || fbCookieMalformed(fbp)) { fbp = 'fb.1.' + now + '.' + (fbCookieClickId(fbp) || Math.floor(Math.random() * 10000000000)); writeCookie('_fbp', fbp, 390); }
-      var pageViewEventId = 'gm-pageview-' + uid();
-      var pagePayload = {
-        content_name: document.title,
-        content_category: 'landing-aurora-csali',
-        action_source: 'website',
-        event_source_url: location.href,
-        language: (document.documentElement.lang || 'hu').slice(0, 2).toLowerCase(),
-        external_id: externalId,
-        fbp: fbp || undefined,
-        fbc: fbc || undefined
-      };
-      !function(f,b,e,v,n,t,s){
-        if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-        n.queue=[];t=b.createElement(e);t.async=!0;
-        t.src=v;s=b.getElementsByTagName(e)[0];
-        s.parentNode.insertBefore(t,s);
-      }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
-      fbq('init', '1866401038098751', { external_id: externalId, fbc: fbc || undefined, fbp: fbp || undefined });
-      fbq('track', 'PageView', pagePayload, { eventID: pageViewEventId });
-    })();
-  </script>
-  <noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1866401038098751&amp;ev=PageView&amp;noscript=1"></noscript>
-
-  <script defer src="/js/hu-aurora.js?v=20261204-aurora"></script>
+  <script defer src="/js/hu-aurora-gtm.js?v=aurora-storage-20261204"></script>
 </head>
 <body>
+  <noscript><iframe src="/api/hu-gtm-noscript.php" height="1" width="1" style="display:none" title="Meta PageView"></iframe></noscript>
 <div class="gml" id="gml">
   <header class="gml-top">
     <div class="gml-w"><a class="gml-logo" href="/" aria-label="GENmarketer">GEN<span aria-hidden="true">✦</span>MARKETER</a><span>Ingyenes letöltés</span></div>
