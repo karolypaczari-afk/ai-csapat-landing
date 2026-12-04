@@ -2059,6 +2059,7 @@ html { scroll-padding-bottom: 5.5rem; }
 .gm-a2-card__price s { color: var(--a2-mute); font-size: .85rem; }
 .gm-a2-card__billed { font-size: 13px; color: #54595F; margin-top: 4px; min-height: 1.2em; }
 .gm-a2-card__tip { color: #54595F; }
+.gm-a2 a[data-a2-six] { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
 .gm-a2-card__extra { font-size: .78rem; color: var(--a2-soft); }
 .gm-a2-card__extra:empty { display: none; }
 .gm-a2-card__cta { width: 100%; margin-top: 16px; }

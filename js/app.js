@@ -900,7 +900,9 @@
   function wireCtas() {
     document.querySelectorAll("[data-gm-cta]").forEach(function (el) {
       var key = el.getAttribute("data-gm-checkout");
-      if (key && CHECKOUT[key]) el.setAttribute("href", withAttribution(CHECKOUT[key]));
+      if (key && CHECKOUT[key]) {
+        el.setAttribute("href", el.hasAttribute("data-a2-six") ? checkoutTarget(el, key) : withAttribution(CHECKOUT[key]));
+      }
       el.addEventListener("click", function (ev) {
         // A kulcsot KATTINTÁSKOR olvassuk: az A2-kalkulátor (`wireA2Pricing`) menet közben
         // vált `pro` ↔ `pro_trial` között, egyedi ajánlatnál pedig leveszi (mailto).
@@ -988,6 +990,15 @@
       var box = a.closest("[data-a2-tier]") || a.closest("[data-a2-col]");
       return box ? (box.getAttribute("data-a2-tier") || box.getAttribute("data-a2-col")) : null;
     }
+    function setProSixLink(a, customOffer) {
+      if (customOffer) {
+        a.removeAttribute("data-gm-checkout");
+        a.setAttribute("href", MAIL);
+      } else {
+        a.setAttribute("data-gm-checkout", "pro");
+        a.setAttribute("href", withAttribution(a2Link("pro", st.fo, st.ceg, "6havi")));
+      }
+    }
     function render() {
       var cu = custom(), m = match();
       root.querySelectorAll("[data-a2-input]").forEach(function (inp) {
@@ -1002,10 +1013,17 @@
         card.classList.toggle("is-out", gaps(k).length > 0);
         var price = card.querySelector("[data-a2-price]");
         if (price) price.innerHTML = cu ? "<b>Egyedi ár</b>" : "<b>" + ft(per(r.monthly)) + "</b><small>/hó</small>" + (st.cycle === "6havi" ? "<s>" + ft(r.monthly) + "</s>" : "");
-        var billed = card.querySelector("[data-a2-billed]");
+        var proSix = card.querySelector("[data-a2-six]");
+        var billed = card.querySelector(proSix ? "[data-a2-billed-text]" : "[data-a2-billed]");
         if (billed) billed.innerHTML = cu ? "e-mailben küldünk ajánlatot"
           : st.cycle === "6havi" ? "Bruttó ár · 6 havonta " + ft(r.total) + " egyben"
+          : proSix ? "Bruttó ár ·"
           : 'Bruttó ár · <span class="gm-a2-card__tip">6 havival ' + ft(per6(r.monthly)) + "/hó</span>";
+        if (proSix) {
+          proSix.hidden = cu || st.cycle === "6havi";
+          proSix.textContent = "6 havival " + ft(per6(r.monthly)) + "/hó";
+          setProSixLink(proSix, cu);
+        }
         var ex = card.querySelector("[data-a2-extra]");
         if (ex) ex.textContent = cu ? "" : extraText(k, r);
         var fo = card.querySelector("[data-a2-fo]");
@@ -1017,6 +1035,7 @@
         if (td) td.textContent = cu ? "Egyedi ár" : ft(r.monthly) + "/hó";
         var td6 = root.querySelector('[data-a2-tprice6="' + k + '"]');
         if (td6) td6.textContent = cu ? "Egyedi ár" : ft(per6(r.monthly)) + "/hó";
+        if (td6 && td6.hasAttribute("data-a2-six")) setProSixLink(td6, cu);
       });
       root.querySelectorAll("a[data-a2-cta]").forEach(function (a) {
         var k = tierOf(a);
