@@ -92,5 +92,5 @@ header('Referrer-Policy: strict-origin-when-cross-origin');
 header('X-Content-Type-Options: nosniff');
 echo '<!doctype html><meta charset="utf-8"><title>Meta PageView</title>';
 if ($image !== '') {
-    echo '<img width="1" height="1" alt="" src="' . htmlspecialchars($image, ENT_QUOTES, 'UTF-8') . '">';
+    echo '<img width="1" height="1" alt="" referrerpolicy="strict-origin-when-cross-origin" src="' . htmlspecialchars($image, ENT_QUOTES, 'UTF-8') . '">';
 }
