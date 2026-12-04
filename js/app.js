@@ -257,7 +257,15 @@
     var m = /^fb\.(\d+)\.(\d{10})\.(.+)$/.exec(String(value || ""));
     return m ? "fb." + m[1] + "." + (Number(m[2]) * 1000) + "." + m[3] : "";
   }
+  function trackingStorageAllowed() {
+    if (EN || location.origin !== 'https://ai-csapat.genmarketer.hu') return true;
+    try {
+      var choice = JSON.parse(localStorage.getItem('gm_checkout_privacy'));
+      return !!choice && typeof choice.analytics === 'boolean' && choice.ads === true;
+    } catch (_) { return false; }
+  }
   function ensureMetaCookies() {
+    if (!trackingStorageAllowed()) return {};
     var now = Date.now(), qs = new URLSearchParams(location.search); // MILLISZEKUNDUM
     // A HU pénztár PixelYourSite vendégazonosítójával közös identitás.
     // A meglévő pbid az elsődleges; az EN pénztár külön release-felület.
@@ -413,6 +421,7 @@
     return out;
   }
   function readStoredAttribution() {
+    if (!trackingStorageAllowed()) return {};
     var raw = readCookie(ATTR_COOKIE);
     if (!raw && window.localStorage) {
       try { raw = localStorage.getItem(ATTR_COOKIE) || ""; } catch (e) {}
@@ -421,6 +430,7 @@
     try { return cleanStoredAttribution(JSON.parse(raw)); } catch (e) { return {}; }
   }
   function writeStoredAttribution(value) {
+    if (!trackingStorageAllowed()) return;
     var json = JSON.stringify(cleanStoredAttribution(value));
     writeCookie(ATTR_COOKIE, json, 90);
     if (window.localStorage) {
@@ -486,7 +496,7 @@
       }
     }
     ["gclid", "gbraid", "wbraid", "msclkid"].forEach(function (k) {
-      if (out[k]) writeCookie("gm_" + k, out[k], 90);
+      if (out[k] && trackingStorageAllowed()) writeCookie("gm_" + k, out[k], 90);
     });
     return normalizeAttribution(out);
   }
