@@ -44,9 +44,15 @@
       window.dataLayer.push({ event: 'generate_lead', lead_type: 'aurora_csali' });
     }
 
-    function done() {
+    // `box`: az a doboz, amelyikből a sikeres küldés indult. A küldő gomb a köszönő
+    // állapotban eltűnik, ezért a fókusz a doboz köszönő blokkjára kerül (a képernyőolvasó
+    // onnan olvassa fel). A fókusz görgethet: ha a blokk közben kikerült a nézetből, a
+    // böngésző visszahozza.
+    function done(box) {
       sent = true;
       boxes.forEach(function (b) { b.classList.add('gml-sent'); });
+      var target = box && box.querySelector('.gml-done');
+      if (target) target.focus();
       track();
     }
 
@@ -88,7 +94,7 @@
         fetch(ENDPOINT, { method: 'POST', body: fd })
           .then(function (r) { return r.json(); })
           .then(function (j) {
-            if (j && j.success) done();
+            if (j && j.success) done(f.closest('[data-gml-box]'));
             else if (j && j.errors && j.errors.fields && j.errors.fields.email) fail(MSG_EMAIL);
             else fail(MSG_RETRY);
           })
