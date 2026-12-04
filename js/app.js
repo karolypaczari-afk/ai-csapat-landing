@@ -536,6 +536,14 @@
     return out;
   }
   function track(pkg, ctaId, isCheckout, el) {
+    if (pkg === "pro_trial" && typeof window.gmTrialMetaAdsAllowed === "function" && window.gmTrialMetaAdsAllowed()) {
+      var trialClick = null;
+      if (!isCheckout && (ctaId === "header" || ctaId === "hero")) trialClick = "gm_trial_pricing_click";
+      if (isCheckout && (ctaId === "pricing-pro" || ctaId === "pricing-table-pro")) trialClick = "gm_trial_checkout_click";
+      if (trialClick && typeof window.fbq === "function") {
+        try { window.fbq("trackSingleCustom", "1866401038098751", trialClick, { cta_type: ctaId }); } catch (e) {}
+      }
+    }
     var meta = PKG[pkg] || PKG[PKG_DEFAULT];
     var value = offerValue(pkg, el), label = meta.label;
     var itemId = meta.itemId, cartEid = eventId("add_to_cart", pkg), eid = eventId("initiate_checkout", pkg);

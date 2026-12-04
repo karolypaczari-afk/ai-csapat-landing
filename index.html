@@ -280,6 +280,9 @@
       }
       var choice = liveAds ? readChoice() : null;
       function adsAllowed() { return choice ? choice.ads : readLegacyAds() === true; }
+      window.gmTrialMetaAdsAllowed = function () {
+        return liveAds && !!choice && choice.ads === true && choice.metaTrial === true;
+      };
       if (liveAds) {
         if (choice) clearLegacyAds();
         setAdConsent('default', false);
@@ -322,7 +325,7 @@
           if (show) window.addEventListener('scroll', showCoveredOffer, { passive: true });
           else window.removeEventListener('scroll', showCoveredOffer);
         }
-        showPanel(choice === null);
+        showPanel(choice === null || (choice.ads && choice.metaTrial !== true));
         window.addEventListener('resize', positionSticky);
         details.addEventListener('toggle', positionSticky);
         if (window.ResizeObserver) new ResizeObserver(positionSticky).observe(panel);
@@ -338,6 +341,7 @@
               analytics: action === 'save' ? analytics.checked : action === 'allow',
               ads: action === 'save' ? ads.checked : action === 'allow'
             };
+            choice.metaTrial = choice.ads;
             try {
               localStorage.setItem(storageKey, JSON.stringify(choice));
               clearLegacyAds();
@@ -352,7 +356,7 @@
           choice = readChoice();
           if (choice) clearLegacyAds();
           setAdConsent('update', adsAllowed());
-          showPanel(choice === null);
+          showPanel(choice === null || (choice.ads && choice.metaTrial !== true));
         }
         window.addEventListener('storage', function (event) {
           if (event.key === storageKey || event.key === null || (event.key === legacyKey && !choice)) rereadChoice();
@@ -485,7 +489,7 @@
   <script defer src="/js/data.js?v=20261029-a2"></script>
   <script defer src="/js/dashboards.js?v=20261005-qa"></script>
   <script defer src="/js/a2-pricing.js?v=20261202-v3"></script>
-  <script defer src="/js/app.js?v=20261202-v3"></script>
+  <script defer src="/js/app.js?v=20261204-trial"></script>
 </head>
 <body>
 <div class="gm-lp">
@@ -1756,7 +1760,7 @@
 
   <aside class="gm-ad-consent" id="gm-ad-consent" aria-labelledby="gm-ad-consent-title" hidden>
     <h2 id="gm-ad-consent-title" tabindex="-1">Mérési beállítások</h2>
-    <p>A választásod a Google-hirdetésekre és a pénztár opcionális méréseire érvényes.</p>
+    <p>Választhatsz a Google- és Meta-hirdetések méréséről és a pénztár használatának méréséről.</p>
     <div class="gm-ad-consent__actions">
       <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="deny">Csak a szükségesek</button>
       <button class="gm-btn gm-btn--primary" type="button" data-ad-consent="allow">Összes engedélyezése</button>
@@ -1766,7 +1770,7 @@
       <label><input type="checkbox" data-shared-consent-analytics> A pénztár használatának mérése</label>
       <label><input type="checkbox" data-shared-consent-ads> Hirdetések mérése és személyre szabása</label>
       <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="save">Választás mentése</button>
-      <p><a href="https://business.safety.google/privacy/" target="_blank" rel="noopener" aria-label="Google-adatkezelés (új lapon nyílik)">Google-adatkezelés</a></p>
+      <p><a href="https://business.safety.google/privacy/" target="_blank" rel="noopener" aria-label="Google-adatkezelés (új lapon nyílik)">Google-adatkezelés</a> · <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta-adatkezelés</a></p>
     </details>
   </aside>
 
