@@ -611,7 +611,14 @@
     if (isCheckout && !DOWNSTREAM_OWNS.ga4) {
       try { if (typeof window.gtag === "function") window.gtag("event", "begin_checkout", Object.assign({ send_to: GA4_ID, event_id: eid, currency: CURRENCY, value: value, cta_type: ctaId || "cta", items: items }, adAttrib)); } catch (e) {}
     } else {
-      try { if (typeof window.gtag === "function") window.gtag("event", "gm_cta_click", Object.assign({ send_to: GA4_ID, event_id: eid, currency: CURRENCY, value: value, cta_type: ctaId || "cta", package: pkg }, adAttrib)); } catch (e) {}
+      var ctaPayload = Object.assign({ event_id: eid, currency: CURRENCY, value: value, cta_type: ctaId || "cta", package: pkg }, adAttrib);
+      var handledByGtm = false;
+      if (!EN && typeof window.gmAicsGtmGa4Cta === "function") {
+        try { handledByGtm = window.gmAicsGtmGa4Cta(ctaPayload) === true; } catch (e) {}
+      }
+      if (!handledByGtm) {
+        try { if (typeof window.gtag === "function") window.gtag("event", "gm_cta_click", Object.assign({ send_to: GA4_ID }, ctaPayload)); } catch (e) {}
+      }
     }
     if (isCheckout && !DOWNSTREAM_OWNS.meta) {
       try { if (typeof window.fbq === "function") window.fbq("track", "InitiateCheckout", metaPayload(item, value, metaCookies, contentId, lines), { eventID: eid }); } catch (e) {}
