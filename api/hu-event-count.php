@@ -27,10 +27,11 @@ $events = [
 ];
 $body = file_get_contents('php://input', false, null, 0, 100);
 $fields = explode('|', (string) $body);
+$checkout = in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3_add_payment_info'], true);
 if (count($fields) !== 3 || strlen((string) $body) >= 100 ||
-    !in_array($fields[0], $events, true) ||
+    (!$checkout && !in_array($fields[0], $events, true)) ||
     !in_array($fields[1], ['undecided', 'denied', 'analytics', 'ads', 'both'], true) ||
-    !in_array($fields[2], ['meta_paid', 'other'], true)) {
+    !in_array($fields[2], $checkout ? ['unknown'] : ['meta_paid', 'other'], true)) {
     http_response_code(400);
     exit;
 }
