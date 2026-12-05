@@ -562,7 +562,7 @@
       }
     } catch (e) {}
   }
-  function track(pkg, ctaId, isCheckout, el) {
+  function track(pkg, ctaId, isCheckout, el, afterGa4) {
     if (window.gmCountHuEvent) window.gmCountHuEvent(isCheckout ? 'checkout_click' : 'offer_click');
     if (pkg === "pro_trial" && typeof window.gmTrialMetaAdsAllowed === "function" && window.gmTrialMetaAdsAllowed()) {
       var trialClick = null;
@@ -657,6 +657,7 @@
       } catch (e) {}
     } else {
       var ctaPayload = Object.assign({ event_id: eid, currency: CURRENCY, value: value, cta_type: ctaId || "cta", package: pkg }, adAttrib);
+      if (afterGa4) ctaPayload.event_callback = afterGa4;
       var handledByGtm = trackGtm("ga4", "gm_cta_click", ctaPayload);
       if (!handledByGtm && !EN && typeof window.gmAicsGtmGa4Cta === "function") {
         try { handledByGtm = window.gmAicsGtmGa4Cta(ctaPayload) === true; } catch (e) {}
@@ -910,6 +911,7 @@
     }
   }
   function wireCtas() {
+    var pendingNavigation;
     document.querySelectorAll("[data-gm-cta]").forEach(function (el) {
       var key = el.getAttribute("data-gm-checkout");
       if (key && CHECKOUT[key]) {
@@ -920,6 +922,23 @@
         // vált `pro` ↔ `pro_trial` között, egyedi ajánlatnál pedig leveszi (mailto).
         var key = el.getAttribute("data-gm-checkout");
         var isCheckout = !!(key && CHECKOUT[key]);
+        if (isCheckout && pendingNavigation) { ev.preventDefault(); return; }
+        var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+        if (isCheckout && !EN && nav && nav.type === "reload" && performance.now() < 5000 && !trackingStorageAllowed()) {
+          ev.preventDefault();
+          var target = checkoutTarget(el, key);
+          function proceed() {
+            if (pendingNavigation !== proceed) return;
+            pendingNavigation = null;
+            clearTimeout(timer);
+            navigateToCheckout(target);
+          }
+          // A döntés miatti újratöltés után a GTM késhet; a pénztár blokkolt SDK-val is megnyílik.
+          pendingNavigation = proceed;
+          var timer = setTimeout(proceed, 1200);
+          track(el.getAttribute("data-gm-package") || PKG_DEFAULT, el.getAttribute("data-gm-cta"), true, el, proceed);
+          return;
+        }
         track(el.getAttribute("data-gm-package") || PKG_DEFAULT, el.getAttribute("data-gm-cta"), isCheckout, el);
         if (isCheckout) { ev.preventDefault(); navigateToCheckout(checkoutTarget(el, key)); }
       });
