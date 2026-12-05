@@ -1,0 +1,43 @@
+<?php
+declare(strict_types=1);
+
+// Aggregate browser observations only. No raw request, visitor, URL or event ledger.
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+if (($_SERVER['HTTP_HOST'] ?? '') !== 'ai-csapat.genmarketer.hu') {
+    http_response_code(404);
+    exit;
+}
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    exit;
+}
+if (($_SERVER['HTTP_ORIGIN'] ?? '') !== 'https://ai-csapat.genmarketer.hu') {
+    http_response_code(403);
+    exit;
+}
+$events = [
+    'load', 'panel', 'allow', 'deny', 'save', 'offer_click', 'checkout_click',
+    'settings_panel', 'settings_allow', 'settings_deny', 'settings_save',
+    'gm_companies_switch', 'gm_cycle_switch', 'gm_faq_open', 'gm_free_start',
+    'gm_managed_start', 'gm_managed_submit', 'gm_managed_view', 'gm_seats_switch',
+    'gm_section_view', 'gm_specialist_open', 'gm_nav_click', 'gm_top3_click',
+    'gm_video_play', 'gm_ws_tab'
+];
+$body = file_get_contents('php://input', false, null, 0, 100);
+$fields = explode('|', (string) $body);
+if (count($fields) !== 3 || strlen((string) $body) >= 100 ||
+    !in_array($fields[0], $events, true) ||
+    !in_array($fields[1], ['undecided', 'denied', 'analytics', 'ads', 'both'], true) ||
+    !in_array($fields[2], ['meta_paid', 'other'], true)) {
+    http_response_code(400);
+    exit;
+}
+require_once __DIR__ . '/_hu-event-count.php';
+try {
+    gm_hu_count_event(...$fields);
+    http_response_code(204);
+} catch (PDOException $error) {
+    http_response_code(503);
+}

@@ -552,6 +552,7 @@
     return true;
   }
   function trackInteraction(event, payload) {
+    if (window.gmCountHuEvent) window.gmCountHuEvent(event);
     try {
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push(Object.assign({ event: event }, payload));
@@ -562,6 +563,7 @@
     } catch (e) {}
   }
   function track(pkg, ctaId, isCheckout, el) {
+    if (window.gmCountHuEvent) window.gmCountHuEvent(isCheckout ? 'checkout_click' : 'offer_click');
     if (pkg === "pro_trial" && typeof window.gmTrialMetaAdsAllowed === "function" && window.gmTrialMetaAdsAllowed()) {
       var trialClick = null;
       if (!isCheckout && (ctaId === "header" || ctaId === "hero")) trialClick = "gm_trial_pricing_click";
@@ -1618,6 +1620,7 @@
    * ha egy címke nincs betöltve, a jel némán kimarad (`typeof` őr + try/catch).
    */
   function signal(event, data, opt) {
+    if (window.gmCountHuEvent) window.gmCountHuEvent(event);
     opt = opt || {};
     var payload = {};
     for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) payload[k] = data[k];

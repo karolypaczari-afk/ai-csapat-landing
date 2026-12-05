@@ -285,6 +285,27 @@
         if (choice) clearLegacyAds();
         setAdConsent('default', false);
         if (adsAllowed()) setAdConsent('update', true);
+        // gm:hu-counter:start
+        window.gmCountHuEvent = function (name) {
+          if (location.pathname !== '/' && location.pathname !== '/index.html') return;
+          try {
+            var query = new URLSearchParams(location.search);
+            var paidMeta = /^(facebook|fb|instagram|ig|meta)$/i.test(query.get('utm_source') || '') &&
+              /^(paid|paid_social|paidsocial|cpc)$/i.test(query.get('utm_medium') || '');
+            var state = 'undecided';
+            if (choice) state = choice.ads ? (choice.analytics ? 'both' : 'ads') : (choice.analytics ? 'analytics' : 'denied');
+            else {
+              var legacy = readLegacyAds();
+              if (legacy !== null) state = legacy ? 'ads' : 'denied';
+            }
+            window.fetch('/api/hu-event-count.php', {
+              method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+              body: name + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other')
+            }).catch(function () {});
+          } catch (_) { /* A mérés hibája nem szakíthatja meg a látogató műveletét. */ }
+        };
+        window.gmCountHuEvent('load');
+        // gm:hu-counter:end
       }
       window.gtag('set', 'url_passthrough', true);
       window.gtag('set', 'ads_data_redaction', liveAds);
@@ -317,6 +338,7 @@
           } else {
             details.open = false;
           }
+          if (show && panel.hidden && window.gmCountHuEvent) window.gmCountHuEvent(openedFromSettings ? 'settings_panel' : 'panel');
           panel.hidden = !show;
           settings.setAttribute('aria-expanded', String(show));
           positionSticky();
@@ -345,6 +367,7 @@
               clearLegacyAds();
             } catch (_) {}
             setAdConsent('update', choice.ads);
+            if (window.gmCountHuEvent) window.gmCountHuEvent(openedFromSettings ? 'settings_' + action : action);
             showPanel(false);
             if (openedFromSettings) settings.focus();
             openedFromSettings = false;
@@ -395,7 +418,7 @@
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
   </script>
-  <noscript><iframe src="/api/hu-gtm-noscript.php" height="1" width="1" style="display:none" title="Meta PageView"></iframe></noscript>
+  <noscript><iframe src="/api/hu-gtm-noscript.php?surface=hu_offer" height="1" width="1" style="display:none" title="Meta PageView"></iframe></noscript>
 
   <!-- gsap + ScrollTrigger + Flip: SZÁNDÉKOSAN nincs itt (2026-08-05). 53 KB brotli /
        ~180 KB parse-olandó JS volt a kritikus úton két animációért. Az app.js tölti be
@@ -403,7 +426,7 @@
   <script defer src="/js/data.js?v=20261029-a2"></script>
   <script defer src="/js/dashboards.js?v=20261005-qa"></script>
   <script defer src="/js/a2-pricing.js?v=20261202-v3"></script>
-  <script defer src="/js/app.js?v=20261204-meta-storage"></script>
+  <script defer src="/js/app.js?v=20261205-event-count"></script>
 </head>
 <body>
 <div class="gm-lp">
