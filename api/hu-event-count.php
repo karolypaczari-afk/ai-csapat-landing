@@ -27,7 +27,7 @@ $events = [
 ];
 $body = file_get_contents('php://input', false, null, 0, 100);
 $fields = explode('|', (string) $body);
-$checkout = in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3_add_payment_info'], true);
+$checkout = in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3_add_payment_info', 'v3_source_load', 'v3_source_begin', 'v3_source_payment'], true);
 if (count($fields) !== 3 || strlen((string) $body) >= 100 ||
     (!$checkout && !in_array($fields[0], $events, true)) ||
     !in_array($fields[1], ['undecided', 'denied', 'analytics', 'ads', 'both'], true) ||
