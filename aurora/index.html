@@ -93,16 +93,7 @@
   <!-- Önálló stíluslap: a fő landoló styles.css, hud.css és v5.css fájlja ide NEM töltődik be. -->
   <link rel="stylesheet" href="/css/hu-aurora.css?v=20261204-aurora2">
 
-  <!-- GA4 + hirdetési hozzájárulás. A hozzájárulási rész a fő index.html bootstrapjának
-       párja. A címkék a fő landolón 2026-12-04 óta GTM-ből töltődnek (17/#3731, a kód a
-       `_dev/gtm/hu-ai-csapat-landing-bootstrap.html` fájlban él), de a GTM csak a főoldalon
-       fut, ezért ez a lap a saját, közvetlen címkéit viszi. Erre az oldalra igazítva:
-       · a választás UGYANABBAN a kulcsban él (`gm_checkout_privacy`), tehát amit a látogató
-         a fő landolón választott, az itt is érvényes, és fordítva;
-       · a panel bekötéséből kimaradt a fő landoló ragadós CTA-sávjának igazítása (ilyen
-         elem itt nincs);
-       · Google Ads címke (AW) ezen az oldalon nincs: a csali Meta-kampányra készül.
-       Localhoston a GA4 nem fut (prod paritás a fő landolóval). -->
+  <!-- A szolgáltatói címkéket a webes GTM tölti be. A pénztárral közös választást és a saját névtelen számlálót az oldal kezeli. -->
   <script>
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function(){dataLayer.push(arguments);};
@@ -141,6 +132,24 @@
         if (choice) clearLegacyAds();
         setAdConsent('default', false);
         if (adsAllowed()) setAdConsent('update', true);
+        window.gmCountAuroraEvent = function (name) {
+          try {
+            var query = new URLSearchParams(location.search);
+            var paidMeta = /^(facebook|fb|instagram|ig|meta)$/i.test(query.get('utm_source') || '') &&
+              /^(paid|paid_social|paidsocial|cpc)$/i.test(query.get('utm_medium') || '');
+            var state = 'undecided';
+            if (choice) state = choice.ads ? (choice.analytics ? 'both' : 'ads') : (choice.analytics ? 'analytics' : 'denied');
+            else {
+              var legacy = readLegacyAds();
+              if (legacy !== null) state = legacy ? 'ads' : 'denied';
+            }
+            window.fetch('/api/hu-event-count.php', {
+              method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+              body: name + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other')
+            }).catch(function () {});
+          } catch (_) { /* A mérés hibája nem szakíthatja meg a látogató műveletét. */ }
+        };
+        window.gmCountAuroraEvent('aurora_load');
       }
       window.gtag('set', 'url_passthrough', true);
       window.gtag('set', 'ads_data_redaction', liveAds);
@@ -219,10 +228,10 @@
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
   </script>
-  <script defer src="/js/hu-aurora-gtm.js?v=aurora-koszono-20261204"></script>
+  <script defer src="/js/hu-aurora-gtm.js?v=aurora-count-20261205"></script>
 </head>
 <body>
-  <noscript><iframe src="/api/hu-gtm-noscript.php" height="1" width="1" style="display:none" title="Meta PageView"></iframe></noscript>
+  <noscript><iframe src="/api/hu-gtm-noscript.php?surface=aurora" height="1" width="1" style="display:none" title="Meta PageView"></iframe></noscript>
 <div class="gml" id="gml">
   <header class="gml-top">
     <div class="gml-w"><a class="gml-logo" href="/" aria-label="GENmarketer">GEN<span aria-hidden="true">✦</span>MARKETER</a><span>Ingyenes letöltés</span></div>

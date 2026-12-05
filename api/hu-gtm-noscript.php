@@ -11,11 +11,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     exit;
 }
 
-// Only the Hungarian offer page marks its existing no-script iframe.
-if (($_GET['surface'] ?? '') === 'hu_offer') {
+$surface = $_GET['surface'] ?? '';
+if ($surface === 'hu_offer' || $surface === 'aurora') {
     try {
         require_once __DIR__ . '/_hu-event-count.php';
-        gm_hu_count_event('noscript_frame', 'unknown', 'unknown');
+        gm_hu_count_event($surface === 'aurora' ? 'aurora_noscript_frame' : 'noscript_frame', 'unknown', 'unknown');
     } catch (Throwable $error) {
         // The existing no-script tag must also be served during a counter outage.
         error_log('HU noscript aggregate unavailable');

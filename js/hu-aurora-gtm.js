@@ -40,6 +40,7 @@
     var sending = false;
 
     function track() {
+      if (window.gmCountAuroraEvent) window.gmCountAuroraEvent('aurora_lead');
       window.dataLayer = window.dataLayer || [];
       window.dataLayer.push({ event: 'generate_lead', lead_type: 'aurora_csali' });
     }
@@ -92,9 +93,9 @@
         fd.append('anticsrf', 'true');
 
         fetch(ENDPOINT, { method: 'POST', body: fd })
-          .then(function (r) { return r.json(); })
+          .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) {
-            if (j && j.success) done(f.closest('[data-gml-box]'));
+            if (j && j.success === true) done(f.closest('[data-gml-box]'));
             else if (j && j.errors && j.errors.fields && j.errors.fields.email) fail(MSG_EMAIL);
             else fail(MSG_RETRY);
           })

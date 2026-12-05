@@ -23,7 +23,7 @@ $events = [
     'gm_companies_switch', 'gm_cycle_switch', 'gm_faq_open', 'gm_free_start',
     'gm_managed_start', 'gm_managed_submit', 'gm_managed_view', 'gm_seats_switch',
     'gm_section_view', 'gm_specialist_open', 'gm_nav_click', 'gm_top3_click',
-    'gm_video_play', 'gm_ws_tab'
+    'gm_video_play', 'gm_ws_tab', 'aurora_load', 'aurora_lead'
 ];
 $body = file_get_contents('php://input', false, null, 0, 100);
 $fields = explode('|', (string) $body);
