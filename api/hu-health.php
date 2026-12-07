@@ -29,6 +29,10 @@ if ($configOk) {
     $checks['mode'] = $config['mode'];
     $checks['hu_configured'] = !empty($config['hu_bridge_url']) && !empty($config['hu_bridge_secret']);
     $ok = $ok && $checks['hu_configured'];
+    // Consultation webhook (17/#4558): reported, not part of `ok` — the checkout
+    // funnel does not depend on it. Presence only, never a value.
+    $checks['tidycal_configured'] = !empty($config['tidycal_webhook_secret']) && !empty($config['meta_capi_token'])
+        && !empty($config['mailerlite_api_key']) && !empty($config['mailerlite_consult_group']);
 
     $account = gm_en_stripe('GET', '/account');
     $stripeOk = 200 === $account['status'];

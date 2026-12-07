@@ -2080,6 +2080,18 @@
       // `transaction_id` a TidyCal-foglalás ID-je, így az Ads is kiszűri az ismétlést.
       try { trackGtm("adsConsultation", "conversion", { value: CONSULT_VALUE, currency: "HUF", transaction_id: eid }); } catch (_) {}
       try { if (!trackGtm("clarity", "consult", "booked") && typeof window.clarity === "function") window.clarity("set", "consult", "booked"); } catch (_) {}
+      // Szerveres Meta CAPI-párosítás: CSAK hirdetési hozzájárulással megy ki. A szerver a
+      // TidyCal-webhook hash-elt e-mailjét ehhez köti, ugyanazzal az event_id-vel, és csak akkor,
+      // ha a foglalt időpont is egyezik (a puszta azonosító kitalálható; api/_hu-tidycal.php).
+      try {
+        if (id && typeof booking.starts_at === "string" && trackingStorageAllowed() && location.origin === "https://ai-csapat.genmarketer.hu") {
+          window.fetch("/api/hu-consult-attribution.php", {
+            method: "POST", mode: "same-origin", redirect: "error", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key: key, starts_at: booking.starts_at, consent: "ads", fbp: readCookie("_fbp") || undefined, fbc: readCookie("_fbc") || undefined })
+          }).catch(function () {});
+        }
+      } catch (_) {}
     });
   }
 
