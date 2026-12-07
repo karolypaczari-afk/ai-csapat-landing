@@ -281,11 +281,20 @@
       }
       var choice = liveAds ? readChoice() : null;
       function adsAllowed() { return choice ? choice.ads : readLegacyAds() === true; }
+      function clearAuroraLeadWithoutAnalytics() {
+        if (choice && choice.analytics === true) return;
+        try {
+          if (/(?:^|;\s*)gm_lead_src=/.test(document.cookie)) {
+            document.cookie = 'gm_lead_src=;path=/;domain=.genmarketer.hu;max-age=0;SameSite=Lax;Secure';
+          }
+        } catch (_) {}
+      }
       window.gmTrialMetaAdsAllowed = function () {
         return liveAds && !!choice && choice.ads === true && choice.metaTrial === true;
       };
       if (liveAds) {
         if (choice) clearLegacyAds();
+        clearAuroraLeadWithoutAnalytics();
         setAdConsent('default', false);
         if (adsAllowed()) setAdConsent('update', true);
         // gm:hu-counter:start
@@ -369,6 +378,7 @@
               localStorage.setItem(storageKey, JSON.stringify(choice));
               clearLegacyAds();
             } catch (_) {}
+            clearAuroraLeadWithoutAnalytics();
             setAdConsent('update', choice.ads);
             if (window.gmCountHuEvent) window.gmCountHuEvent(openedFromSettings ? 'settings_' + action : action);
             showPanel(false);
@@ -379,6 +389,7 @@
         function rereadChoice() {
           choice = readChoice();
           if (choice) clearLegacyAds();
+          clearAuroraLeadWithoutAnalytics();
           setAdConsent('update', adsAllowed());
           showPanel(choice === null || (choice.ads && choice.metaTrial !== true));
         }

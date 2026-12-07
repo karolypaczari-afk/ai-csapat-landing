@@ -121,12 +121,9 @@
      1b. Köszönő állapot: bekötés a Claude-ba
      ----------------------------------------------------------------------
      A gomb a GENmarketer hivatalos Claude-listázására visz, új lapon. A
-     Claude-on át semmilyen paraméter nem jut el a Skill Hubig, ezért a
-     kattintás egy forrás-sütit hagy a `.genmarketer.hu` tartományon:
-     `gm_lead_src = v1.aurora.<csatorna>`. A süti nem azonosító: egy rögzített
-     forrásnevet és egy durva csatornát visz, személyes adat és
-     kattintásazonosító nincs benne. A Hub ebből tudja, hogy az ingyenes
-     fiók az AURORA-csaliról indult (17/#4515).
+     Engedélyezett analitikai tárolásnál a kattintás a közös tartományon
+     `gm_lead_src = v2.aurora.<csatorna>` jelölést ad át. A Hub a forrást
+     és a csatornát használja a listás Ingyenes fiók méréséhez (17/#4515).
 
      A kattintás és a másolás a meglévő mérés MELLÉ kerül: a saját névtelen
      számlálóba és a dataLayerbe megy, a feliratkozás eseményeihez nem nyúl.
@@ -146,12 +143,27 @@
     return 'other';
   }
 
+  function leadStorageAllowed() {
+    return typeof window.gmAuroraLeadStorageAllowed === 'function' && window.gmAuroraLeadStorageAllowed();
+  }
+
+  function syncLeadStorage() {
+    try {
+      if (location.origin !== 'https://ai-csapat.genmarketer.hu') return;
+      var source = document.cookie.match(/(?:^|;\s*)gm_lead_src=([^;]*)/);
+      if (source && (!leadStorageAllowed() || source[1].indexOf('v2.') !== 0)) {
+        document.cookie = 'gm_lead_src=;path=/;domain=.genmarketer.hu;max-age=0;SameSite=Lax;Secure';
+      }
+    } catch (_) { /* A sütik kezelése nem állíthatja meg a felületet. */ }
+  }
+
   function rememberLeadSource() {
     try {
-      // Közös tartományt csak az éles hoszt ír: teszt- vagy előnézeti hosztról nem kerül jelölés az éles mérésbe.
-      var domain = location.hostname === 'ai-csapat.genmarketer.hu' ? ';domain=.genmarketer.hu' : '';
-      var secure = location.protocol === 'https:' ? ';Secure' : '';
-      document.cookie = 'gm_lead_src=v1.aurora.' + leadChannel() + ';path=/;max-age=' + (LEAD_COOKIE_DAYS * 86400) + ';SameSite=Lax' + domain + secure;
+      if (!leadStorageAllowed()) {
+        syncLeadStorage();
+        return;
+      }
+      document.cookie = 'gm_lead_src=v2.aurora.' + leadChannel() + ';path=/;domain=.genmarketer.hu;max-age=' + (LEAD_COOKIE_DAYS * 86400) + ';SameSite=Lax;Secure';
     } catch (_) { /* A süti hibája nem állíthatja meg a kattintást. */ }
   }
 
@@ -166,8 +178,10 @@
     if (!root) return;
     var counted = false;
 
-    // A süti minden megnyitási módnál beáll (bal gomb, középső gomb, helyi menü, billentyű);
-    // a kattintást munkamenetenként egyszer számoljuk.
+    syncLeadStorage();
+    window.addEventListener('gm:aurora-lead-storage', syncLeadStorage);
+    // Bal gomb, középső gomb, helyi menü és billentyű ugyanazt a forrásjelölést használja.
+    // A kattintást munkamenetenként egyszer számoljuk.
     function onConnect(ev) {
       if (!ev.target.closest || !ev.target.closest('[data-gml-connect]')) return;
       // Az `auxclick` a jobb gombra is megjöhet: csak a középső gomb nyit új lapot.

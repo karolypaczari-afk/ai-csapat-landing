@@ -146,6 +146,10 @@
       }
       var choice = liveAds ? readChoice() : null;
       function adsAllowed() { return choice ? choice.ads : readLegacyAds() === true; }
+      window.gmAuroraLeadStorageAllowed = function () {
+        var saved = liveAds ? readChoice() : null;
+        return !!choice && choice.analytics === true && !!saved && saved.analytics === true;
+      };
       if (liveAds) {
         if (choice) clearLegacyAds();
         setAdConsent('default', false);
@@ -210,6 +214,7 @@
               localStorage.setItem(storageKey, JSON.stringify(choice));
               clearLegacyAds();
             } catch (_) {}
+            window.dispatchEvent(new Event('gm:aurora-lead-storage'));
             setAdConsent('update', choice.ads);
             showPanel(false);
             if (openedFromSettings) settings.focus();
@@ -219,6 +224,7 @@
         function rereadChoice() {
           choice = readChoice();
           if (choice) clearLegacyAds();
+          window.dispatchEvent(new Event('gm:aurora-lead-storage'));
           setAdConsent('update', adsAllowed());
           showPanel(choice === null || (choice.ads && choice.metaTrial !== true));
         }
@@ -246,7 +252,7 @@
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
   </script>
-  <script defer src="/js/hu-aurora-gtm.js?v=aurora-audit-20261207"></script>
+  <script defer src="/js/hu-aurora-gtm.js?v=aurora-lead-storage-20261207"></script>
 </head>
 <body>
   <noscript><iframe src="/api/hu-gtm-noscript.php?surface=aurora" height="1" width="1" style="display:none" title="Meta PageView"></iframe></noscript>
