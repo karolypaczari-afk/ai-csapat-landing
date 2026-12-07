@@ -60,7 +60,15 @@
         var rect = target.getBoundingClientRect();
         var go = target.querySelector('[data-gml-connect]');
         var goBottom = go ? go.getBoundingClientRect().bottom : rect.bottom;
-        if (rect.top < 0 || goBottom > window.innerHeight) target.scrollIntoView({ block: 'start' });
+        // A nyitott mérési sáv a nézet alját takarja: a bekötési gombnak a sáv fölött kell lennie.
+        var limit = window.innerHeight;
+        var bar = document.getElementById('gm-ad-consent');
+        if (bar && !bar.hidden) {
+          var barTop = bar.getBoundingClientRect().top;
+          if (barTop > 0 && barTop < limit) limit = barTop;
+        }
+        if (rect.top < 0 || goBottom > limit) target.scrollIntoView({ block: 'start' });
+        if (go && go.getBoundingClientRect().bottom > limit - 8) window.scrollBy(0, go.getBoundingClientRect().bottom - limit + 8);
       }
       track();
     }

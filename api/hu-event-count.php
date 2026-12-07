@@ -31,7 +31,9 @@ $events = [
 ];
 $body = file_get_contents('php://input', false, null, 0, 100);
 $fields = explode('|', (string) $body);
-$checkout = in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3_add_payment_info', 'v3_source_load', 'v3_source_begin', 'v3_source_payment'], true);
+$checkout = in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3_add_payment_info', 'v3_source_load', 'v3_source_begin', 'v3_source_payment',
+    // 17/#4579: a fizetési felület betöltésének kimenete (kártyamező, tárca, Stripe.js-újrapróba, végleges hiba)
+    'v3_pay_ready', 'v3_wallet_ready', 'v3_stripe_retry', 'v3_stripe_failed'], true);
 if (count($fields) !== 3 || strlen((string) $body) >= 100 ||
     (!$checkout && !in_array($fields[0], $events, true)) ||
     !in_array($fields[1], ['undecided', 'denied', 'analytics', 'ads', 'both'], true) ||
