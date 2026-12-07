@@ -14,6 +14,7 @@ Utoljára felülvizsgálva / last reviewed: 2026-10-29.
 ## Az oldalaink
 - [Céges oldal](https://genmarketer.hu/): ügynökség és kurzusok
 - [Termék-landoló, magyar](https://ai-csapat.genmarketer.hu/): az „Az AI csapatod” ajánlat
+- [AURORA, ingyenes Facebook Ads szakértő](https://ai-csapat.genmarketer.hu/aurora/): letölthető skill Claude-hoz és ChatGPT-hez
 - [Termék-landoló, angol](https://genmarketer.eu/): az angol nyelvű ajánlat
 - [Tudástár és magyar pénztár](https://tudastar.genmarketer.hu/): kurzusok, fiók és vásárlás
 
@@ -26,6 +27,18 @@ Utoljára felülvizsgálva / last reviewed: 2026-10-29.
 - [Kipróbálás](https://ai-csapat.genmarketer.hu/#arazas): a 3 napos Pro-próba, az ára és a feltételei az „Árazás” részben
 - [Ingyenes konzultáció, 30 perc](https://tidycal.com/team/genmarketer/ai-intro-meeting-30p): online beszélgetés a GENmarketer csapatával; időpontfoglalás
 - [Belépés](https://tudastar.genmarketer.hu/fiokom/): a meglévő vevők fiókja
+
+## AURORA – ingyenes letöltés
+Oldal: https://ai-csapat.genmarketer.hu/aurora/
+- AURORA egy Facebook Ads szakértő, akit a saját Claude- vagy ChatGPT-fiókodba töltesz be. Megkérdezed, vagy feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.
+- A letöltés tartalma: AURORA, a Facebook Ads szakértő (Egy ZIP-fájl, benne a szakértő tudása. A saját Claude- vagy ChatGPT-fiókodba töltöd be.); Telepítési útmutató (Lépésről lépésre megmutatja a betöltést Claude-ban és ChatGPT-ben is.); Három induló kérdés (Kész kérdések, amikkel már az első percben a saját hirdetéseidről kapsz választ.)
+- Mire jó: Kampánystruktúrát javasol az iparágadhoz és a büdzsédhez; Megmondja, mit lát a hirdetéskezelő exportjában; Átnézi a kreatívjaidat és a hirdetésszövegeidet.
+- Betöltés Claude-ban: 1. Nyisd meg: Customize → Skills → 2. Kattints a + gombra: Create skill → Upload a skill → 3. Válaszd ki a letöltött ZIP-et, kicsomagolás nélkül → 4. Nyiss új beszélgetést, és kérdezz.
+- Tényleg ingyenes? Igen. Csak a keresztnevedet és az e‑mail-címedet kérjük.
+- Mi kell hozzá? Egy Claude- vagy ChatGPT-fiók. A telepítési útmutató mindkettőhöz megmutatja a lépéseket.
+- Látja a hirdetési fiókomat? Nem. Abból dolgozik, amit megkérdezel tőle, és amit feltöltesz neki, például a hirdetéskezelőből letöltött exportból.
+- Mennyire friss a tudása? A letölthető változat AURORA 2026 nyári tudását tartalmazza, és nem frissül. A folyamatosan frissülő AURORA az AI csapat része.
+- Milyen leveleket kapok? Elsőként a letöltési linket és a telepítési útmutatót. Utána néhány levelet AURORÁRÓL és az AI csapatról. Bármikor leiratkozhatsz.
 
 ## Mit kapsz
 - A termék neve: „Az AI csapatod" (magyarul) / „Your AI team" (angolul).

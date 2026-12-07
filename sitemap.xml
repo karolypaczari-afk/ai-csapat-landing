@@ -17,4 +17,9 @@
          tests/seo-schema.mjs méri EGYMÁSHOZ. -->
     <xhtml:link rel="alternate" hreflang="x-default" href="https://genmarketer.eu/"/>
   </url>
+  <!-- Az AURORA-csali oldala csak magyarul él, ezért nincs hreflang-párja. -->
+  <url>
+    <loc>https://ai-csapat.genmarketer.hu/aurora/</loc>
+    <lastmod>2026-12-07</lastmod>
+  </url>
 </urlset>

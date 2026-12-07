@@ -53,7 +53,15 @@
       sent = true;
       boxes.forEach(function (b) { b.classList.add('gml-sent'); });
       var target = box && box.querySelector('.gml-done');
-      if (target) target.focus();
+      if (target) {
+        target.focus();
+        // Kis kijelzőn a köszönő blokk magasabb lehet a nézetnél. A böngésző ilyenkor a blokk
+        // alját igazítaná a nézethez; a blokk teteje (és benne a bekötési gomb) kerül előre.
+        var rect = target.getBoundingClientRect();
+        var go = target.querySelector('[data-gml-connect]');
+        var goBottom = go ? go.getBoundingClientRect().bottom : rect.bottom;
+        if (rect.top < 0 || goBottom > window.innerHeight) target.scrollIntoView({ block: 'start' });
+      }
       track();
     }
 
@@ -106,6 +114,101 @@
             fail(MSG_RETRY);
           });
       });
+    });
+  }
+
+  /* ======================================================================
+     1b. Köszönő állapot: bekötés a Claude-ba
+     ----------------------------------------------------------------------
+     A gomb a GENmarketer hivatalos Claude-listázására visz, új lapon. A
+     Claude-on át semmilyen paraméter nem jut el a Skill Hubig, ezért a
+     kattintás egy forrás-sütit hagy a `.genmarketer.hu` tartományon:
+     `gm_lead_src = v1.aurora.<csatorna>`. A süti nem azonosító: egy rögzített
+     forrásnevet és egy durva csatornát visz, személyes adat és
+     kattintásazonosító nincs benne. A Hub ebből tudja, hogy az ingyenes
+     fiók az AURORA-csaliról indult (17/#4515).
+
+     A kattintás és a másolás a meglévő mérés MELLÉ kerül: a saját névtelen
+     számlálóba és a dataLayerbe megy, a feliratkozás eseményeihez nem nyúl.
+     ====================================================================== */
+  var LEAD_COOKIE_DAYS = 30;
+  var COPY_IDLE = 'Másolás';
+  var COPY_DONE = 'Kimásolva';
+
+  function leadChannel() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var source = q.get('utm_source') || '';
+      var paid = /^(paid|paid_social|paidsocial|cpc|ppc)$/i.test(q.get('utm_medium') || '');
+      if (paid && /^(facebook|fb|instagram|ig|meta)$/i.test(source)) return 'meta_paid';
+      if (q.get('gclid') || q.get('gbraid') || q.get('wbraid') || (paid && /^(google|adwords|youtube)$/i.test(source))) return 'google_paid';
+    } catch (_) { /* régi böngésző: marad az „other” */ }
+    return 'other';
+  }
+
+  function rememberLeadSource() {
+    try {
+      // Közös tartományt csak az éles hoszt ír: teszt- vagy előnézeti hosztról nem kerül jelölés az éles mérésbe.
+      var domain = location.hostname === 'ai-csapat.genmarketer.hu' ? ';domain=.genmarketer.hu' : '';
+      var secure = location.protocol === 'https:' ? ';Secure' : '';
+      document.cookie = 'gm_lead_src=v1.aurora.' + leadChannel() + ';path=/;max-age=' + (LEAD_COOKIE_DAYS * 86400) + ';SameSite=Lax' + domain + secure;
+    } catch (_) { /* A süti hibája nem állíthatja meg a kattintást. */ }
+  }
+
+  function trackStep(name) {
+    if (window.gmCountAuroraEvent) window.gmCountAuroraEvent(name);
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: name, lead_type: 'aurora_csali' });
+  }
+
+  function initConnect() {
+    var root = document.getElementById('gml');
+    if (!root) return;
+    var counted = false;
+
+    // A süti minden megnyitási módnál beáll (bal gomb, középső gomb, helyi menü, billentyű);
+    // a kattintást munkamenetenként egyszer számoljuk.
+    function onConnect(ev) {
+      if (!ev.target.closest || !ev.target.closest('[data-gml-connect]')) return;
+      // Az `auxclick` a jobb gombra is megjöhet: csak a középső gomb nyit új lapot.
+      if (ev.type === 'auxclick' && ev.button !== 1) return;
+      rememberLeadSource();
+      if (ev.type === 'contextmenu' || counted) return;
+      counted = true;
+      trackStep('aurora_connect_click');
+    }
+    root.addEventListener('click', onConnect);
+    root.addEventListener('auxclick', onConnect);
+    root.addEventListener('contextmenu', onConnect);
+
+    var copied = false;
+    root.addEventListener('click', function (ev) {
+      var btn = ev.target.closest && ev.target.closest('[data-gml-copy]');
+      if (!btn) return;
+      var source = btn.parentNode.querySelector('[data-gml-prompt]');
+      var text = source ? source.textContent : '';
+      function shown() {
+        btn.textContent = COPY_DONE;
+        setTimeout(function () { btn.textContent = COPY_IDLE; }, 1800);
+        if (copied) return;
+        copied = true;
+        trackStep('aurora_prompt_copy');
+      }
+      function fallback() {
+        // Vágólap-API nélkül a szöveget kijelöljük: a látogató egy mozdulattal másolhatja.
+        var range = document.createRange();
+        range.selectNodeContents(source);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        try { if (document.execCommand('copy')) shown(); } catch (_) { /* a kijelölés megmarad */ }
+      }
+      if (!source) return;
+      // A vágólap-API szinkron is dobhat (fókusz nélküli lap, régi burok): ilyenkor is a kijelölés marad.
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(shown, fallback);
+        else fallback();
+      } catch (_) { fallback(); }
     });
   }
 
@@ -209,12 +312,12 @@
           '<div class="gma-chip gma-late" data-late="250">' +
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
           '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>AURORA.zip</div>' +
-          '<div class="gma-skill gma-late" data-late="800"><img src="' + AV + '" alt=""><div><strong>AURORA</strong>Facebook Ads szakértő</div>' +
+          '<div class="gma-skill gma-late" data-late="800"><img src="' + AV + '" alt="" width="36" height="36"><div><strong>AURORA</strong>Facebook Ads szakértő</div>' +
           c.state + '</div><div class="gma-sk"></div></div>',
 
         // 4. képernyő: az első kérdés
         '<div class="gma-scr"><div class="gma-q gma-late" data-late="250">Milyen kampánystruktúrával induljak 200&nbsp;000&nbsp;Ft/hó büdzsével?</div>' +
-          '<div class="gma-a gma-late" data-late="1000"><img src="' + AV + '" alt=""><div>AURORA' +
+          '<div class="gma-a gma-late" data-late="1000"><img src="' + AV + '" alt="" width="28" height="28"><div>AURORA' +
           '<i class="gma-late" data-late="1300"></i>' +
           '<i class="gma-late" data-late="1550" style="width:86%"></i>' +
           '<i class="gma-late" data-late="1800" style="width:56%"></i></div></div></div>'
@@ -302,5 +405,6 @@
   }
 
   initForm();
+  initConnect();
   initAnimation();
 })();

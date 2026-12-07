@@ -63,14 +63,15 @@
   <!-- gm:client-errors:end -->
   <title>AURORA - ingyenes Facebook Ads szakértő Claude-hoz és ChatGPT-hez | GENmarketer</title>
   <meta name="description" content="Ingyenes Facebook Ads szakértő a saját Claude- vagy ChatGPT-fiókodba. Feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.">
-  <!-- Fizetett forgalomra készült oldal. Az indexelésről Tibor dönt; addig noindex, és a
-       sitemap.xml-ben sem szerepel. Ha indexelhető lesz, ezt a sort és a sitemapot EGYÜTT
-       kell átírni: a tests/aurora.mjs a kettő egyezését méri. -->
-  <meta name="robots" content="noindex, follow">
+  <!-- Indexelhető (Károly, 2026-12-07). Az indexelés és a sitemap.xml EGYÜTT mozog:
+       a tests/aurora.mjs a kettő egyezését méri. -->
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#0B0B16">
   <link rel="canonical" href="https://ai-csapat.genmarketer.hu/aurora/">
   <!-- hreflang SZÁNDÉKOSAN nincs: az oldalnak nincs angol párja (a csali, a levelek és a
        MailerLite-csoport is magyar), és a `.eu` snapshotba sem kerül be. -->
+  <link rel="author" href="https://genmarketer.hu/">
+  <link rel="help" href="https://ai-csapat.genmarketer.hu/llms.txt" type="text/plain">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
   <meta property="og:type" content="website">
@@ -79,7 +80,24 @@
   <meta property="og:title" content="AURORA - ingyenes Facebook Ads szakértő Claude-hoz és ChatGPT-hez">
   <meta property="og:description" content="Ingyenes Facebook Ads szakértő a saját Claude- vagy ChatGPT-fiókodba. Feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.">
   <meta property="og:locale" content="hu_HU">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://ai-csapat.genmarketer.hu/assets/img/og-aurora-20261207.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="Hogyan javíts a Facebook-hirdetéseiden? AURORA percek alatt megmondja.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AURORA - ingyenes Facebook Ads szakértő Claude-hoz és ChatGPT-hez">
+  <meta name="twitter:description" content="Ingyenes Facebook Ads szakértő a saját Claude- vagy ChatGPT-fiókodba. Feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.">
+  <meta name="twitter:image" content="https://ai-csapat.genmarketer.hu/assets/img/og-aurora-20261207.jpg">
+
+  <!-- Strukturált adat. Minden mondata az oldal LÁTHATÓ szövegéből jön; a tests/aurora.mjs
+       a GYIK-ot, a lépéseket és a leírást a lappal veti össze. -->
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://genmarketer.hu/#org","name":"GENmarketer","url":"https://genmarketer.hu/"},{"@type":"WebSite","@id":"https://genmarketer.hu/#website","url":"https://genmarketer.hu/","name":"GENmarketer","publisher":{"@id":"https://genmarketer.hu/#org"}},{"@type":"ImageObject","@id":"https://ai-csapat.genmarketer.hu/aurora/#primaryimage","url":"https://ai-csapat.genmarketer.hu/assets/img/og-aurora-20261207.jpg","contentUrl":"https://ai-csapat.genmarketer.hu/assets/img/og-aurora-20261207.jpg","width":1200,"height":630},{"@type":"WebPage","@id":"https://ai-csapat.genmarketer.hu/aurora/","url":"https://ai-csapat.genmarketer.hu/aurora/","name":"AURORA - ingyenes Facebook Ads szakértő Claude-hoz és ChatGPT-hez | GENmarketer","description":"Ingyenes Facebook Ads szakértő a saját Claude- vagy ChatGPT-fiókodba. Feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.","inLanguage":"hu","isPartOf":{"@id":"https://genmarketer.hu/#website"},"dateModified":"2026-12-07","primaryImageOfPage":{"@id":"https://ai-csapat.genmarketer.hu/aurora/#primaryimage"},"publisher":{"@id":"https://genmarketer.hu/#org"},"mainEntity":{"@id":"https://ai-csapat.genmarketer.hu/aurora/#aurora"},"breadcrumb":{"@id":"https://ai-csapat.genmarketer.hu/aurora/#breadcrumb"},"about":[{"@id":"https://ai-csapat.genmarketer.hu/#entity-claude"},{"@id":"https://ai-csapat.genmarketer.hu/#entity-chatgpt"},{"@id":"https://ai-csapat.genmarketer.hu/#entity-meta"}],"speakable":{"@type":"SpeakableSpecification","cssSelector":[".gml-h1",".gml-lead"]}},{"@type":"BreadcrumbList","@id":"https://ai-csapat.genmarketer.hu/aurora/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"GENmarketer","item":"https://genmarketer.hu/"},{"@type":"ListItem","position":2,"name":"Az AI csapatod","item":"https://ai-csapat.genmarketer.hu/"},{"@type":"ListItem","position":3,"name":"AURORA","item":"https://ai-csapat.genmarketer.hu/aurora/"}]},{"@type":"SoftwareApplication","@id":"https://ai-csapat.genmarketer.hu/aurora/#aurora","name":"AURORA","alternateName":"AURORA, a Facebook Ads szakértő","description":"AURORA egy Facebook Ads szakértő, akit a saját Claude- vagy ChatGPT-fiókodba töltesz be. Megkérdezed, vagy feltöltöd neki a hirdetéskezelő exportját, és megmondja, mit csinálna másképp.","url":"https://ai-csapat.genmarketer.hu/aurora/","image":"https://ai-csapat.genmarketer.hu/assets/img/avatars-b/AURORA.webp","inLanguage":"hu","applicationCategory":"BusinessApplication","applicationSubCategory":"Facebook Ads","operatingSystem":"Claude, ChatGPT","featureList":["Kampánystruktúrát javasol az iparágadhoz és a büdzsédhez","Megmondja, mit lát a hirdetéskezelő exportjában","Átnézi a kreatívjaidat és a hirdetésszövegeidet"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"HUF","availability":"https://schema.org/InStock","url":"https://ai-csapat.genmarketer.hu/aurora/"},"publisher":{"@id":"https://genmarketer.hu/#org"},"isPartOf":{"@id":"https://ai-csapat.genmarketer.hu/#product"}},{"@type":"ItemList","@id":"https://ai-csapat.genmarketer.hu/aurora/#tartalom","name":"Mit kapsz az ingyenes letöltéssel?","numberOfItems":3,"itemListElement":[{"@type":"ListItem","position":1,"name":"AURORA, a Facebook Ads szakértő","description":"Egy ZIP-fájl, benne a szakértő tudása. A saját Claude- vagy ChatGPT-fiókodba töltöd be."},{"@type":"ListItem","position":2,"name":"Telepítési útmutató","description":"Lépésről lépésre megmutatja a betöltést Claude-ban és ChatGPT-ben is."},{"@type":"ListItem","position":3,"name":"Három induló kérdés","description":"Kész kérdések, amikkel már az első percben a saját hirdetéseidről kapsz választ."}]},{"@type":"HowTo","@id":"https://ai-csapat.genmarketer.hu/aurora/#betoltes","name":"Pár kattintás, és AURORA a saját AI-fiókodban dolgozik","inLanguage":"hu","step":[{"@type":"HowToStep","position":1,"text":"Nyisd meg: Customize → Skills"},{"@type":"HowToStep","position":2,"text":"Kattints a + gombra: Create skill → Upload a skill"},{"@type":"HowToStep","position":3,"text":"Válaszd ki a letöltött ZIP-et, kicsomagolás nélkül"},{"@type":"HowToStep","position":4,"text":"Nyiss új beszélgetést, és kérdezz"}]},{"@type":"Thing","@id":"https://ai-csapat.genmarketer.hu/#entity-claude","name":"Claude","sameAs":["https://en.wikipedia.org/wiki/Claude_(AI)","https://www.wikidata.org/wiki/Q118876059"]},{"@type":"Thing","@id":"https://ai-csapat.genmarketer.hu/#entity-chatgpt","name":"ChatGPT","sameAs":["https://en.wikipedia.org/wiki/ChatGPT","https://www.wikidata.org/wiki/Q115564437"]},{"@type":"Thing","@id":"https://ai-csapat.genmarketer.hu/#entity-meta","name":"Meta Platforms","sameAs":["https://en.wikipedia.org/wiki/Meta_Platforms","https://www.wikidata.org/wiki/Q380"]}]}
+  </script>
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"FAQPage","@id":"https://ai-csapat.genmarketer.hu/aurora/#faq","inLanguage":"hu","mainEntity":[{"@type":"Question","name":"Tényleg ingyenes?","acceptedAnswer":{"@type":"Answer","text":"Igen. Csak a keresztnevedet és az e‑mail-címedet kérjük."}},{"@type":"Question","name":"Mi kell hozzá?","acceptedAnswer":{"@type":"Answer","text":"Egy Claude- vagy ChatGPT-fiók. A telepítési útmutató mindkettőhöz megmutatja a lépéseket."}},{"@type":"Question","name":"Látja a hirdetési fiókomat?","acceptedAnswer":{"@type":"Answer","text":"Nem. Abból dolgozik, amit megkérdezel tőle, és amit feltöltesz neki, például a hirdetéskezelőből letöltött exportból."}},{"@type":"Question","name":"Mennyire friss a tudása?","acceptedAnswer":{"@type":"Answer","text":"A letölthető változat AURORA 2026 nyári tudását tartalmazza, és nem frissül. A folyamatosan frissülő AURORA az AI csapat része."}},{"@type":"Question","name":"Milyen leveleket kapok?","acceptedAnswer":{"@type":"Answer","text":"Elsőként a letöltési linket és a telepítési útmutatót. Utána néhány levelet AURORÁRÓL és az AI csapatról. Bármikor leiratkozhatsz."}}]}
+  </script>
 
   <!-- A gtag.js és az fbevents.js a <head>-ből indul (lentebb). A preconnect a DNS + TLS
        kézfogást hozza előre; a betűtípus önhosztolt, oda nem kell. -->
@@ -91,7 +109,7 @@
   <link rel="preload" href="/assets/fonts/inter-var-latext.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
   <link rel="stylesheet" href="/css/fonts.css">
   <!-- Önálló stíluslap: a fő landoló styles.css, hud.css és v5.css fájlja ide NEM töltődik be. -->
-  <link rel="stylesheet" href="/css/hu-aurora.css?v=20261204-aurora2">
+  <link rel="stylesheet" href="/css/hu-aurora.css?v=20261207-audit">
 
   <!-- A szolgáltatói címkéket a webes GTM tölti be. A pénztárral közös választást és a saját névtelen számlálót az oldal kezeli. -->
   <script>
@@ -228,7 +246,7 @@
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
   </script>
-  <script defer src="/js/hu-aurora-gtm.js?v=aurora-count-20261205"></script>
+  <script defer src="/js/hu-aurora-gtm.js?v=aurora-audit-20261207"></script>
 </head>
 <body>
   <noscript><iframe src="/api/hu-gtm-noscript.php?surface=aurora" height="1" width="1" style="display:none" title="Meta PageView"></iframe></noscript>
@@ -236,6 +254,7 @@
   <header class="gml-top">
     <div class="gml-w"><a class="gml-logo" href="/" aria-label="GENmarketer">GEN<span aria-hidden="true">✦</span>MARKETER</a><span>Ingyenes letöltés</span></div>
   </header>
+  <main id="tartalom">
   <section class="gml-hero">
     <div class="gml-w">
       <div class="gml-ha">
@@ -255,8 +274,14 @@
         </form>
         <p class="gml-legal">A feliratkozással elfogadod az <a class="gml-link" href="https://genmarketer.hu/adatkezelesi-tajekoztato/" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>. A levelekről bármikor leiratkozhatsz.</p>
         <div class="gml-done" role="status" tabindex="-1"><div class="gml-done-head"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>
-          <h3 class="gml-h3">Kész!<br>AURORA már úton van&nbsp;hozzád.</h3></div>
+          <h2 class="gml-h3">Kész!<br>AURORA már úton van&nbsp;hozzád.</h2></div>
           <p>A letöltési linket és a telepítési útmutatót elküldtük a megadott e&#8209;mail-címre.</p>
+          <div class="gml-connect">
+            <p class="gml-connect-t">Amíg megérkezik: próbáld ki az egész csapatot a saját Claude-odban, ingyen.</p>
+            <a class="gml-btn gml-btn-connect" href="https://claude.ai/directory/genmarketer" target="_blank" rel="noopener" data-gml-connect><img src="/assets/img/icon-claude.svg" width="24" height="24" alt="">Bekötöm a Claude&#8209;omba, ingyen</a>
+            <p class="gml-fine">30 naponként 20 feladat, bankkártya nélkül. Claude-fiók kell hozzá.</p>
+            <div class="gml-prompt"><p class="gml-prompt-l">Bekötés után első kérésnek ezt másold be:</p><p class="gml-prompt-q" data-gml-prompt>Nézd át a Meta-hirdetési fiókomat a GENmarketerrel, és mondd meg a három legfontosabb javítanivalót.</p><button class="gml-copy" type="button" data-gml-copy>Másolás</button></div>
+          </div>
           <p class="gml-done-more"><strong>FONTOS:</strong> Aurora tudását megtalálod a GENmarketerben 37 másik társával, és 13 egyedi adatkapcsolattal együtt. Ha többre vágysz, kattints az alábbi linkre:</p>
           <a class="gml-btn" href="https://ai-csapat.genmarketer.hu/">Megnézem a teljes 38 fős csapatot</a></div>
         <div class="gml-proof"><svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>Eddig több mint 400-an kérték el.</div>
@@ -323,7 +348,7 @@
           <div class="gma-prog" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         </div>
         <div class="gma-foot">
-          <ol class="gma-steps"></ol>
+          <ol class="gma-steps"><li><button type="button" data-step="0"><b>1</b><span>Nyisd meg: Customize → Skills</span></button></li><li><button type="button" data-step="1"><b>2</b><span>Kattints a + gombra: Create skill → Upload a skill</span></button></li><li><button type="button" data-step="2"><b>3</b><span>Válaszd ki a letöltött ZIP-et, kicsomagolás nélkül</span></button></li><li><button type="button" data-step="3"><b>4</b><span>Nyiss új beszélgetést, és kérdezz</span></button></li></ol>
           <p class="gma-note">ChatGPT-ben a Skills fül csomagtól függ. Ha nálad nincs, a telepítési útmutató megmutatja a projektes megoldást.</p>
         </div>
       </section>
@@ -355,14 +380,21 @@
           <p class="gml-err" role="alert"></p>
         </form>
         <div class="gml-done" role="status" tabindex="-1"><div class="gml-done-head"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></i>
-          <h3 class="gml-h3">Kész!<br>AURORA már úton van&nbsp;hozzád.</h3></div>
+          <h2 class="gml-h3">Kész!<br>AURORA már úton van&nbsp;hozzád.</h2></div>
           <p>A letöltési linket és a telepítési útmutatót elküldtük a megadott e&#8209;mail-címre.</p>
+          <div class="gml-connect">
+            <p class="gml-connect-t">Amíg megérkezik: próbáld ki az egész csapatot a saját Claude-odban, ingyen.</p>
+            <a class="gml-btn gml-btn-connect" href="https://claude.ai/directory/genmarketer" target="_blank" rel="noopener" data-gml-connect><img src="/assets/img/icon-claude.svg" width="24" height="24" alt="">Bekötöm a Claude&#8209;omba, ingyen</a>
+            <p class="gml-fine">30 naponként 20 feladat, bankkártya nélkül. Claude-fiók kell hozzá.</p>
+            <div class="gml-prompt"><p class="gml-prompt-l">Bekötés után első kérésnek ezt másold be:</p><p class="gml-prompt-q" data-gml-prompt>Nézd át a Meta-hirdetési fiókomat a GENmarketerrel, és mondd meg a három legfontosabb javítanivalót.</p><button class="gml-copy" type="button" data-gml-copy>Másolás</button></div>
+          </div>
           <p class="gml-done-more"><strong>FONTOS:</strong> Aurora tudását megtalálod a GENmarketerben 37 másik társával, és 13 egyedi adatkapcsolattal együtt. Ha többre vágysz, kattints az alábbi linkre:</p>
           <a class="gml-btn" href="https://ai-csapat.genmarketer.hu/">Megnézem a teljes 38 fős csapatot</a></div>
       </div>
       <p class="gml-legal">A feliratkozással elfogadod az <a class="gml-link" href="https://genmarketer.hu/adatkezelesi-tajekoztato/" target="_blank" rel="noopener">adatkezelési tájékoztatót</a>. A levelekről bármikor leiratkozhatsz.</p>
     </div>
   </section>
+  </main>
   <footer class="gml-foot">
     <div class="gml-w"><span>© 2026 GENmarketer</span><span><a href="https://genmarketer.hu/adatkezelesi-tajekoztato/" target="_blank" rel="noopener">Adatkezelés</a> · <a href="https://genmarketer.hu/altalanos-szerzodesi-feltetelek/" target="_blank" rel="noopener">ÁSZF</a> · <a href="https://genmarketer.hu/cookie-tajekoztato/" target="_blank" rel="noopener">Cookie</a><span id="gm-ad-consent-settings-wrap" hidden> · <button id="gm-ad-consent-settings" type="button" aria-controls="gm-ad-consent" aria-expanded="false">Mérési beállítások</button></span></span></div>
   </footer>

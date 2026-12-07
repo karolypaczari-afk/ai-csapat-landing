@@ -24,6 +24,8 @@ $events = [
     'gm_managed_start', 'gm_managed_submit', 'gm_managed_view', 'gm_seats_switch',
     'gm_section_view', 'gm_specialist_open', 'gm_nav_click', 'gm_top3_click',
     'gm_video_play', 'gm_ws_tab', 'aurora_load', 'aurora_lead',
+    // 17/#4455: az AURORA köszönőállapotának bekötési gombja és az első kérés másolása
+    'aurora_connect_click', 'aurora_prompt_copy',
     // 17/#4558: főmenü, belépés és a konzultáció-foglaló tölcsére
     'gm_nav_open', 'gm_login_click', 'gm_consult_open', 'gm_consult_close', 'gm_consult_fallback', 'consultation_booked'
 ];
