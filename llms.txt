@@ -12,10 +12,20 @@ Utoljára felülvizsgálva / last reviewed: 2026-10-29.
 # MAGYAR – ai-csapat.genmarketer.hu
 
 ## Az oldalaink
-- Céges oldal (ügynökség + kurzusok): https://genmarketer.hu/
-- Termék-landoló, magyar: https://ai-csapat.genmarketer.hu/
-- Termék-landoló, angol: https://genmarketer.eu/
-- Tudástár és magyar pénztár: https://tudastar.genmarketer.hu/
+- [Céges oldal](https://genmarketer.hu/): ügynökség és kurzusok
+- [Termék-landoló, magyar](https://ai-csapat.genmarketer.hu/): az „Az AI csapatod” ajánlat
+- [Termék-landoló, angol](https://genmarketer.eu/): az angol nyelvű ajánlat
+- [Tudástár és magyar pénztár](https://tudastar.genmarketer.hu/): kurzusok, fiók és vásárlás
+
+## A magyar landoló fő részei
+- [Mit tud](https://ai-csapat.genmarketer.hu/#use-casek): mit végez el egy GENmarketerrel bővített AI-előfizetés
+- [Csapat](https://ai-csapat.genmarketer.hu/#csapat): a csapattagok és a szerepük
+- [Hogyan működik](https://ai-csapat.genmarketer.hu/#hogyan): bekötés és használat lépésről lépésre
+- [Árak](https://ai-csapat.genmarketer.hu/#arazas): a Pro, a Prémium és a Team csomag, a 3 napos Pro-próba
+- [Gyakori kérdések](https://ai-csapat.genmarketer.hu/#gyik)
+- [Kipróbálás](https://ai-csapat.genmarketer.hu/#arazas): a 3 napos Pro-próba, az ára és a feltételei az „Árazás” részben
+- [Ingyenes konzultáció, 30 perc](https://tidycal.com/team/genmarketer/ai-intro-meeting-30p): online beszélgetés a GENmarketer csapatával; időpontfoglalás
+- [Belépés](https://tudastar.genmarketer.hu/fiokom/): a meglévő vevők fiókja
 
 ## Mit kapsz
 - A termék neve: „Az AI csapatod" (magyarul) / „Your AI team" (angolul).

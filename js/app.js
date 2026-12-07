@@ -565,17 +565,22 @@
   function track(pkg, ctaId, isCheckout, el, afterGa4) {
     if (window.gmCountHuEvent) window.gmCountHuEvent(isCheckout ? 'checkout_click' : 'offer_click');
     if (pkg === "pro_trial" && typeof window.gmTrialMetaAdsAllowed === "function" && window.gmTrialMetaAdsAllowed()) {
-      var trialClick = null;
-      if (!isCheckout && (ctaId === "header" || ctaId === "hero")) trialClick = "gm_trial_pricing_click";
-      if (isCheckout && (ctaId === "pricing-pro" || ctaId === "pricing-table-pro")) trialClick = "gm_trial_checkout_click";
-      if (trialClick) {
+      var trialClicks = [];
+      // 17/#4558 (Károly, 2026-12-07): a fejléc, a hero, a ragadós sáv és a modal gombja EGYBŐL a
+      // pénztárba visz, tehát ezek is a pénztár-jelet (`gm_trial_checkout_click`) kapják. A fejléc és a
+      // hero a régi `gm_trial_pricing_click`-et is TOVÁBB küldi, hogy a meglévő Meta-sor (egyedi
+      // konverzió, közönség) ne szakadjon meg; az „Árak” menüpont ugyanezt viszi (`wireHeaderNav`).
+      if (ctaId === "header" || ctaId === "hero") trialClicks.push("gm_trial_pricing_click");
+      var directTrial = ["pricing-pro", "pricing-table-pro", "header", "hero", "sticky", "modal"];
+      if (isCheckout && directTrial.indexOf(ctaId) >= 0) trialClicks.push("gm_trial_checkout_click");
+      trialClicks.forEach(function (trialClick) {
         try {
           var trialPayload = { cta_type: ctaId };
           if (!trackGtm("metaTrial", trialClick, trialPayload) && typeof window.fbq === "function") {
             window.fbq("trackSingleCustom", "1866401038098751", trialClick, trialPayload);
           }
         } catch (e) {}
-      }
+      });
     }
     var meta = PKG[pkg] || PKG[PKG_DEFAULT];
     var value = offerValue(pkg, el), label = meta.label;
@@ -650,6 +655,11 @@
     // saját PYS-GUID-dal), tehát a valódi pénztár-CTA is duplázott. Innentől a
     // pénztár az igazság-forrás, és a landoló MINDEN CTA-ra a `gm_cta_click`-et
     // küldi — a CRO-mérés így teljes marad, tölcsér-torzítás nélkül.
+    //
+    // 2026-12-07 (17/#4558, Károly): a `header`, `hero`, `sticky` és `modal` gomb már NEM görget,
+    // hanem a Pro-próba pénztárába visz, tehát valódi pénztár-CTA: ugyanazt a pénztár-ágat kapja,
+    // mint a csomagkártyák (gm_add_to_cart, Ads add_to_cart-konverzió, `checkout_click` számláló).
+    // Az Ads-konverzió számának ugrása ettől a naptól a CTA-csere, nem a forgalom változása.
     if (isCheckout && !DOWNSTREAM_OWNS.ga4) {
       try {
         var checkoutPayload = Object.assign({ event_id: eid, currency: CURRENCY, value: value, cta_type: ctaId || "cta", items: items }, adAttrib);
@@ -1832,36 +1842,244 @@
     secs.forEach(function (s) { io.observe(s); });
   }
 
-  /* ---- Oldaltérkép-menü (fejléc) ---- */
-  // A nyitás/zárás NATÍV (<details>), tehát JS nélkül is teljes értékű. Itt csak a
-  // két hiányzó zárási mód kerül rá — kívülre kattintás és Escape —, plusz a
-  // kifelé mutató kattintás mérése.
-  //
-  // Miért mérjük: a menü szándékosan diszkrét, mert egy landolón minden kifelé
-  // mutató link a CTA konkurenciája. Ha ez a döntés rossz, azt látni akarjuk —
-  // e nélkül a „nem tereli el a figyelmet" hiedelem marad, nem állítás. A jel
-  // Navigációs esemény, a menü nem tölcsér-esemény,
-  // és nem szabad, hogy beleszóljon a konverziós riportba.
-  function wireHeaderMenu() {
-    var menu = document.getElementById("gm-menu");
-    if (!menu) return;
-    document.addEventListener("click", function (ev) {
-      if (menu.open && !menu.contains(ev.target)) menu.open = false;
-    });
-    document.addEventListener("keydown", function (ev) {
-      if (ev.key !== "Escape" || !menu.open) return;
-      menu.open = false;
-      var btn = menu.querySelector("summary");
-      if (btn) btn.focus();
-    });
-    menu.querySelectorAll(".gm-menu__link").forEach(function (a) {
-      a.addEventListener("click", function () {
-        trackInteraction("gm_nav_click", { nav_target: a.getAttribute("href"), nav_label: (a.textContent || "").trim() });
-        // A `target="_blank"` óta ez az oldal NEM navigál el, tehát a panel nyitva
-        // maradna a látogató mögött — és nyitva is fogadná, amikor visszavált erre
-        // a fülre. Bezárjuk, de a fókuszt NEM mozgatjuk: az új lap veszi át.
-        menu.open = false;
+  /* ---- Főmenü (fejléc, 17/#4558, Károly 2026-12-07) ----
+   * A nyitás/zárás NATÍV (Popover API): JS nélkül is teljes, Esc-re és kívülre kattintásra
+   * zár, a felső rétegben ül. Itt csak három dolog kerül rá:
+   *  · `aria-expanded` a gombon (a popover ezt nem tükrözi magától);
+   *  · tartalék a Popover API nélküli böngészőre (osztály-kapcsoló, ugyanazzal a viselkedéssel);
+   *  · az aktív szekció jelölése (`aria-current`) IntersectionObserverrel, görgetés-figyelő nélkül.
+   * Mérés: minden menüpont `gm_nav_click` (a régi menü eseményneve maradt), `nav_place` = header
+   * (kiírt sor) | menu (nyitott mobilpanel) | footer. Az „Árak” pont a Meta próba-jelet
+   * (`gm_trial_pricing_click`) is viszi. A „Konzultáció” menüpont is `gm_nav_click`, a foglaló
+   * megnyitását pedig a `wireConsult` méri (`gm_consult_open`). */
+  function wireHeaderNav() {
+    var nav = document.getElementById("gm-nav");
+    if (!nav) return;
+    var panel = document.getElementById("gm-nav-panel");
+    var btn = nav.querySelector(".gm-nav__toggle");
+    var native = !!(panel && typeof panel.showPopover === "function");
+    var desktop = window.matchMedia("(min-width: 1024px)");
+    function isOpen() { return native ? panel.matches(":popover-open") : panel.classList.contains("is-open"); }
+    function close() {
+      if (!isOpen()) return;
+      if (native) panel.hidePopover(); else { panel.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false"); }
+    }
+    if (native) {
+      // A `beforetoggle` szinkron fut, így az aria-expanded már a nyitás pillanatában igaz
+      // (a `toggle` csak a következő taszkban jönne); régebbi böngészőben a `toggle` pótolja.
+      var sync = function (ev) { btn.setAttribute("aria-expanded", String(ev.newState === "open")); };
+      panel.addEventListener("beforetoggle", sync);
+      panel.addEventListener("toggle", function (ev) {
+        sync(ev);
+        if (ev.newState === "open") trackInteraction("gm_nav_open", { nav_place: "menu" });
       });
+    } else if (btn) {
+      nav.classList.add("gm-nav--nopopover");
+      btn.addEventListener("click", function () {
+        var open = !panel.classList.contains("is-open");
+        panel.classList.toggle("is-open", open);
+        btn.setAttribute("aria-expanded", String(open));
+        if (open) trackInteraction("gm_nav_open", { nav_place: "menu" });
+      });
+      document.addEventListener("click", function (ev) { if (!nav.contains(ev.target)) close(); });
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && isOpen()) { close(); btn.focus(); } });
+    }
+    // Desktopra váltáskor a nyitott mobilpanel ne ragadjon a felső rétegben.
+    if (desktop.addEventListener) desktop.addEventListener("change", function (e) { if (e.matches) close(); });
+
+    [].slice.call(nav.querySelectorAll(".gm-nav__link")).forEach(function (a) {
+      a.addEventListener("click", function () {
+        var href = a.getAttribute("href");
+        trackInteraction("gm_nav_click", { nav_target: href, nav_label: (a.textContent || "").trim(), nav_place: isOpen() ? "menu" : "header" });
+        if (href === "#arazas") trialMetaSignal("gm_trial_pricing_click", "nav-arazas");
+        // A konzultáció-pont a foglaló dialógust nyitja: a panelt a `wireConsult` zárja (a helyet is ő méri).
+        if (!a.hasAttribute("data-gm-consult")) close();
+      });
+    });
+    var links = [].slice.call(nav.querySelectorAll('.gm-nav__link[href^="#"]'));
+
+    // Aktív szekció: a viewport középső sávját metsző szekció kapja az `aria-current`-et.
+    if (!("IntersectionObserver" in window)) return;
+    var byId = {};
+    links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        var a = byId[e.target.id];
+        if (!a) return;
+        if (e.isIntersecting) {
+          links.forEach(function (o) { if (o !== a) { o.removeAttribute("aria-current"); o.classList.remove("is-active"); } });
+          a.setAttribute("aria-current", "true");
+          a.classList.add("is-active");
+        } else if (a.classList.contains("is-active")) {
+          a.removeAttribute("aria-current");
+          a.classList.remove("is-active");
+        }
+      });
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) io.observe(s); });
+  }
+
+  /* A lábléc linkjei (köztük a régi menüből költözött pontok): ugyanaz a `gm_nav_click`, `nav_place: footer`.
+   * A `nav_label` a régi menü formáját követi (a teljes szöveg), hogy a riport-sor ne szakadjon. */
+  function wireFooterNav() {
+    if (EN) return; // csak a magyar ág (Károly, 2026-11-27): az angol oldal mérése változatlan marad
+    document.querySelectorAll(".gm-footer a[href]").forEach(function (a) {
+      if (a.hasAttribute("data-gm-consult") || a.hasAttribute("data-gm-login")) return;
+      a.addEventListener("click", function () {
+        trackInteraction("gm_nav_click", { nav_target: a.getAttribute("href"), nav_label: (a.textContent || "").trim(), nav_place: "footer" });
+      });
+    });
+  }
+
+  /* Meta próba-jel (a `track()` régi ágából kiemelve, hogy a menü „Árak” pontja is használhassa). */
+  function trialMetaSignal(name, ctaType) {
+    if (typeof window.gmTrialMetaAdsAllowed !== "function" || !window.gmTrialMetaAdsAllowed()) return;
+    try {
+      var p = { cta_type: ctaType };
+      if (!trackGtm("metaTrial", name, p) && typeof window.fbq === "function") window.fbq("trackSingleCustom", "1866401038098751", name, p);
+    } catch (e) {}
+  }
+
+  /* ---- Belépés (17/#4558) ----
+   * Ugyanazon a lapon a tudástár /fiokom/ oldalára visz (kijelentkezve belépőlap, belépve a fiók).
+   * Mérés: `gm_login_click` (GA4 + Meta egyedi `LoginClick` + Clarity + szerveres számláló), és a régi
+   * menü „Fiókom”/„Tudástár belépés” pontjainak sora miatt `gm_nav_click` is. A `returning_customer`
+   * BELÉPÉSI SZÁNDÉK-jelző (nem igazolt vevő): a hirdetési hozzájárulás mellett a böngészőben marad,
+   * és a további oldalbetöltéseken a dataLayerbe kerül (GTM: felhasználói tulajdonság, közönség-kizárás). */
+  var RETURNING_KEY = "gm_returning_customer";
+  function wireLogin() {
+    try {
+      if (localStorage.getItem(RETURNING_KEY) === "1") {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ returning_customer: "1" });
+      }
+    } catch (e) {}
+    document.querySelectorAll("[data-gm-login]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        try { if (trackingStorageAllowed()) localStorage.setItem(RETURNING_KEY, "1"); } catch (e) {}
+        var panel = a.closest && a.closest("[popover]");
+        var inMenu = false;
+        try { inMenu = !!panel && panel.matches(":popover-open"); } catch (e) {}
+        trackInteraction("gm_nav_click", { nav_target: a.getAttribute("href"), nav_label: (a.textContent || "").trim(), nav_place: inMenu ? "menu" : a.getAttribute("data-gm-login") });
+        signal("gm_login_click", { placement: a.getAttribute("data-gm-login"), returning_customer: "1" },
+          { meta: "LoginClick", clarityKey: "login", clarityValue: a.getAttribute("data-gm-login") });
+      });
+    });
+  }
+
+  /* ---- Ingyenes konzultáció: TidyCal-foglaló a landolón belül (17/#4558) ----
+   * A gomb natív <dialog>-ban nyitja a TidyCal HIVATALOS beágyazását (`embed.js`, csak megnyitáskor
+   * töltődik). A foglalás végét a TidyCal `bookingComplete` postMessage-e jelzi — ezt csak a beágyazás
+   * küldi, közvetlen linknél nem —, tehát a böngészős foglalásmérés EZEN az úton áll.
+   * Források: help.tidycal.com/article/141 (embed + postMessage), /article/1103 (webhook, 2. fázis).
+   *
+   * Események (mind dataLayer + GTM; a GTM a fő út, a közvetlen gtag/fbq csak tartalék):
+   *  · `gm_consult_open`  {placement}          GA4 + Meta szabványos `Contact` + Clarity + számláló
+   *  · `consultation_booked` {booking_id, …}   GA4 kulcsesemény + Meta `Schedule` + Google Ads
+   *                                            „Konzultáció foglalás” (másodlagos, 10 000 Ft, Károly 12-07)
+   *                                            + Clarity + számláló. Ismétlésvédelem: event_id =
+   *                                            `tidycal_<booking.id>`, és egy foglalás csak egyszer tüzel.
+   *  · `gm_consult_close` {placement, booked, open_ms}  a lemorzsolódás mérése
+   *  · `gm_consult_fallback`                   az „új lapon” tartalék-link
+   * Ha a <dialog> nem támogatott, a link a natív módon új lapon nyílik (mérés: `gm_consult_open`,
+   * `mode: new_tab`); ott a foglalást a szerveres webhook méri (2. fázis). */
+  var CONSULT_VALUE = 10000; // Ft, Károly 2026-12-07: a foglalás→vásárlás arány mérése után újraszámolandó
+  var CONSULT_PATH = "team/genmarketer/ai-intro-meeting-30p";
+  function wireConsult() {
+    var links = document.querySelectorAll("[data-gm-consult]");
+    var dlg = document.getElementById("gm-consult");
+    if (!links.length) return;
+    var canDialog = !!(dlg && typeof dlg.showModal === "function");
+    var body = dlg && dlg.querySelector("[data-gm-consult-body]");
+    var placement = null, openedAt = 0, bookedThisOpen = false, embedLoaded = false;
+    function loadEmbed() {
+      if (embedLoaded || !body) return;
+      embedLoaded = true;
+      var holder = document.createElement("div");
+      holder.className = "tidycal-embed";
+      holder.setAttribute("data-path", CONSULT_PATH);
+      body.appendChild(holder);
+      var s = document.createElement("script");
+      s.src = "https://asset-tidycal.b-cdn.net/js/embed.js";
+      s.async = true;
+      document.body.appendChild(s);
+    }
+    function consultPayload(extra) {
+      return Object.assign({ placement: placement || "unknown", consult_type: "ai_intro_30" }, extra || {});
+    }
+    links.forEach(function (a) {
+      if (canDialog) {
+        a.setAttribute("aria-haspopup", "dialog");
+        var sr = a.querySelector(".gm-sr");
+        if (sr) sr.remove();
+        a.removeAttribute("target");
+      }
+      a.addEventListener("click", function (ev) {
+        placement = a.getAttribute("data-gm-consult");
+        // A mobil menüpanelből nyitva a hely „menu”, és a panel bezárul, hogy a dialógus után ne maradjon nyitva.
+        var panel = a.closest && a.closest(".gm-nav__panel");
+        if (panel) {
+          var open = false;
+          try { open = panel.matches(":popover-open"); } catch (_) {}
+          if (open) { placement = "menu"; try { panel.hidePopover(); } catch (_) {} }
+          else if (panel.classList.contains("is-open")) {
+            placement = "menu";
+            panel.classList.remove("is-open");
+            var t = document.querySelector(".gm-nav__toggle");
+            if (t) t.setAttribute("aria-expanded", "false");
+          }
+        }
+        var eid = eventId("contact", "consult");
+        var payload = consultPayload({ event_id: eid, mode: canDialog ? "dialog" : "new_tab" });
+        signal("gm_consult_open", payload, { clarityKey: "consult", clarityValue: "open_" + placement });
+        try {
+          if (!trackGtm("meta", "Contact", { content_name: "AI Intro Meeting (30p)" }, eid) && typeof window.fbq === "function") {
+            window.fbq("track", "Contact", { content_name: "AI Intro Meeting (30p)" }, { eventID: eid });
+          }
+        } catch (e) {}
+        if (!canDialog) return; // natív link, új lapon
+        ev.preventDefault();
+        loadEmbed();
+        openedAt = Date.now();
+        bookedThisOpen = false;
+        dlg.showModal();
+      });
+    });
+    if (!canDialog) return;
+    dlg.querySelector("[data-gm-consult-close]").addEventListener("click", function () { dlg.close(); });
+    // Kattintás a háttérre (a dialog saját területén kívül) = bezárás.
+    dlg.addEventListener("click", function (ev) { if (ev.target === dlg) dlg.close(); });
+    dlg.addEventListener("close", function () {
+      signal("gm_consult_close", consultPayload({ booked: bookedThisOpen ? "1" : "0", open_ms: Date.now() - openedAt }), {});
+    });
+    var fb = dlg.querySelector("[data-gm-consult-fallback]");
+    if (fb) fb.addEventListener("click", function () { signal("gm_consult_fallback", consultPayload(), {}); });
+
+    window.addEventListener("message", function (e) {
+      if (e.origin !== "https://tidycal.com" || !e.data || e.data.event !== "bookingComplete") return;
+      var booking = (e.data.data && e.data.data.booking) || {};
+      var id = booking.id != null ? String(booking.id) : "";
+      // Azonosító nélküli üzenetnél az időpont + típus a kulcs, hogy az ismétlés akkor is kiszűrődjön.
+      var slot = [booking.booking_type_id, booking.starts_at].join("_").replace(/[^\w-]/g, "");
+      var key = id || (slot.replace(/_/g, "") ? slot : String(Date.now()));
+      var seenKey = "gm_consult_booked_" + key;
+      try { if (sessionStorage.getItem(seenKey)) return; sessionStorage.setItem(seenKey, "1"); } catch (_) {}
+      bookedThisOpen = true;
+      var eid = "tidycal_" + key;
+      var adAttrib = ensureAdAttribution();
+      var base = { event_id: eid, booking_id: id || null, booking_type_id: booking.booking_type_id != null ? String(booking.booking_type_id) : null, value: CONSULT_VALUE, currency: "HUF" };
+      var ga4 = Object.assign(consultPayload(base), { gm_source: adAttrib.utm_source || "ai-csapat-landing" }, adAttrib);
+      if (window.gmCountHuEvent) window.gmCountHuEvent("consultation_booked");
+      try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(Object.assign({ event: "consultation_booked" }, ga4)); } catch (_) {}
+      try { if (!trackGtm("ga4", "consultation_booked", ga4) && typeof window.gtag === "function") window.gtag("event", "consultation_booked", Object.assign({ send_to: GA4_ID }, ga4)); } catch (_) {}
+      try {
+        var meta = { value: CONSULT_VALUE, currency: "HUF", content_name: "AI Intro Meeting (30p)" };
+        if (!trackGtm("meta", "Schedule", meta, eid) && typeof window.fbq === "function") window.fbq("track", "Schedule", meta, { eventID: eid });
+      } catch (_) {}
+      // Google Ads „Konzultáció foglalás”: a GTM-bootstrap `adsConsultation` csatornája küldi; a
+      // `transaction_id` a TidyCal-foglalás ID-je, így az Ads is kiszűri az ismétlést.
+      try { trackGtm("adsConsultation", "conversion", { value: CONSULT_VALUE, currency: "HUF", transaction_id: eid }); } catch (_) {}
+      try { if (!trackGtm("clarity", "consult", "booked") && typeof window.clarity === "function") window.clarity("set", "consult", "booked"); } catch (_) {}
     });
   }
 
@@ -2420,7 +2638,10 @@
     wireScrollState();
     wireFaq();
     wireSectionViews();
-    wireHeaderMenu();
+    wireHeaderNav();
+    wireFooterNav();
+    wireLogin();
+    wireConsult();
     wireLazyPosters();
     wireVideos();
     wireCarousels();

@@ -12,6 +12,10 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteRule ^checkout(/.*)?$ https://tudastar.genmarketer.hu/penztar/ [R=301,L]
+  # 17/#4558 (SEO): a /index.html ugyanazt a tartalmat adta 200-zal, mint a `/` — egy kanonikus URL marad.
+  # Csak a KÖZVETLEN kérésre (THE_REQUEST), a DirectoryIndex belső kiszolgálása nem hurkol.
+  RewriteCond %{THE_REQUEST} \s/index\.html[\s?]
+  RewriteRule ^index\.html$ / [R=301,L,QSA]
 </IfModule>
 
 Options -Indexes
@@ -91,6 +95,8 @@ RedirectMatch 404 /\.git(/|$)
   </FilesMatch>
   Header set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  # 17/#4558: HSTS — az oldal csak HTTPS-en él; includeSubDomains/preload SZÁNDÉKOSAN nincs (más aldomainek).
+  Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>
 
 # --- A magyar /checkout/ nem indexelhető (Károly, 2026-07-31) ---
