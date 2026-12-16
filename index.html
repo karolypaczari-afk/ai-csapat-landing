@@ -215,6 +215,7 @@
       box-shadow: 0 0.5rem 2rem #0008;
     }
     .gm-ad-consent h2 { margin: 0; font-size: 1.125rem; }
+    .gm-ad-consent__mobile { display: none; }
     .gm-ad-consent.gm-scroll-notice {
       border-color: #58e3ee;
       box-shadow: 0 0 0 3px #58e3ee45, 0 0.5rem 2rem #0008;
@@ -232,12 +233,28 @@
       .gm-ad-consent {
         inset: auto 0.5rem max(0.5rem, env(safe-area-inset-bottom)) 0.5rem;
         inline-size: auto;
-        padding: 0.75rem;
+        padding: 0.625rem;
       }
-      .gm-ad-consent h2 { font-size: 1rem; line-height: 1.25; }
+      .gm-ad-consent:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      .gm-ad-consent__wide { display: none; }
+      .gm-ad-consent__mobile { display: inline; }
+      .gm-ad-consent h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .gm-ad-consent:focus-within { outline: 2px solid #58e3ee; }
       .gm-ad-consent p { margin: 0.375rem 0 0.5rem; font-size: 0.8125rem; line-height: 1.4; }
-      .gm-ad-consent__actions { display: grid; grid-template-columns: 1fr 1fr; }
-      .gm-ad-consent__actions button { min-block-size: 44px; padding: 0.5rem; font-size: 0.875rem; }
+      .gm-ad-consent > p { flex-basis: 100%; margin: 0; color: #e4e6f4; }
+      .gm-ad-consent > p strong { color: #fff; }
+      .gm-ad-consent__actions { flex: 1 1 11rem; gap: 0.375rem; }
+      .gm-ad-consent__actions button { flex: 1 1 5rem; min-block-size: 44px; padding: 0.375rem 0.125rem; font-size: 0.8125rem; }
+      .gm-ad-consent__actions .gm-btn--primary { background: linear-gradient(108deg, #581dbc, #3051bb 62%, #006282); }
+      .gm-ad-consent details { min-inline-size: 0; margin: 0; font-size: 0.8125rem; overflow-wrap: anywhere; }
+      .gm-ad-consent details button { max-inline-size: 100%; padding-inline: 0.75rem; }
+      .gm-ad-consent summary { color: #b6ecff; font-weight: 600; }
+      .gm-ad-consent details[open] { flex-basis: 100%; }
     }
     @media (max-width: 640px) {
       #gm-sticky-cta { transition-property: transform, bottom; }
@@ -1870,13 +1887,18 @@
 
   <aside class="gm-ad-consent" id="gm-ad-consent" aria-labelledby="gm-ad-consent-title" hidden>
     <h2 id="gm-ad-consent-title" tabindex="-1">Mérési beállítások</h2>
-    <p>Te döntesz az oldal és a pénztár méréséről, valamint a Google- és Meta-hirdetések személyre szabásáról.</p>
+    <p class="gm-ad-consent__wide">Te döntesz az oldal és a pénztár méréséről, valamint a Google- és Meta-hirdetések személyre szabásáról.</p>
+    <p class="gm-ad-consent__mobile"><strong>A sütik segítenek javítani az oldalt és a pénztárat.</strong> A Google és a Meta így hozzád illő hirdetéseket mutathat.</p>
     <div class="gm-ad-consent__actions">
-      <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="deny">Csak a szükségesek</button>
-      <button class="gm-btn gm-btn--primary" type="button" data-ad-consent="allow">Összes engedélyezése</button>
+      <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="deny">
+        <span class="gm-ad-consent__wide">Csak a szükségesek</span><span class="gm-ad-consent__mobile">Elutasítom</span>
+      </button>
+      <button class="gm-btn gm-btn--primary" type="button" data-ad-consent="allow">
+        <span class="gm-ad-consent__wide">Összes engedélyezése</span><span class="gm-ad-consent__mobile">Elfogadom</span>
+      </button>
     </div>
     <details>
-      <summary>Testreszabás</summary>
+      <summary><span class="gm-ad-consent__wide">Testreszabás</span><span class="gm-ad-consent__mobile">Beállítások</span></summary>
       <label><input type="checkbox" data-shared-consent-analytics> Az oldal és a pénztár használatának mérése</label>
       <label><input type="checkbox" data-shared-consent-ads> Hirdetések mérése és személyre szabása</label>
       <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="save">Választás mentése</button>
