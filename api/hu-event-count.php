@@ -65,6 +65,8 @@ if ($basket!==$wooOrigin || ($basket && ($fields[1]??'')!=='undecided')) {
 }
 $checkout = $basket || in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3_add_payment_info', 'v3_source_load', 'v3_source_begin', 'v3_source_payment',
     'after300_v3_source_load', 'after300_v3_source_begin', 'after300_v3_source_payment',
+    'v3_scroll_300px', 'v3_scroll_300px_allow', 'v3_scroll_300px_deny',
+    'after300_v3_scroll_300px', 'after300_v3_scroll_300px_allow', 'after300_v3_scroll_300px_deny',
     'v3_scroll_fold', 'v3_scroll_fold_allow', 'v3_scroll_fold_deny',
     'after300_v3_scroll_fold', 'after300_v3_scroll_fold_allow', 'after300_v3_scroll_fold_deny',
     'after300_v3_pay_ready', 'after300_v3_wallet_ready', 'after300_v3_stripe_retry', 'after300_v3_stripe_failed',

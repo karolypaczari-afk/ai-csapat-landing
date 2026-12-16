@@ -498,7 +498,6 @@
           showCoveredOffer();
         }
         function showPanel(show) {
-          if (show && !openedFromSettings && window.gmHuBar && window.gmHuBar.folded()) show = false;
           panel.classList.remove('gm-scroll-notice');
           scrollNotice = false;
           if (show) {
@@ -518,7 +517,7 @@
         if (window.gmHuBar) window.gmHuBar.bind(panel, settings, function () {
           openedFromSettings = false;
           showPanel(false);
-        }, function (name) { window.gmCountHuEvent('hu_' + name); });
+        });
         window.addEventListener('resize', positionSticky);
         details.addEventListener('toggle', positionSticky);
         if (window.ResizeObserver) new ResizeObserver(positionSticky).observe(panel);
@@ -606,7 +605,7 @@
   <!-- gsap + ScrollTrigger + Flip: SZÁNDÉKOSAN nincs itt (2026-08-05). 53 KB brotli /
        ~180 KB parse-olandó JS volt a kritikus úton két animációért. Az app.js tölti be
        az első paint után (`loadGsap`), üresjáratban; ha nem érkezik meg, az oldal ép. -->
-  <script defer src="/js/hu-consent-bar.js?v=20261216"></script>
+  <script defer src="/js/hu-consent-visible.js?v=20261216-visible"></script>
   <script defer src="/js/data.js?v=20261029-a2"></script>
   <script defer src="/js/dashboards.js?v=20261005-qa"></script>
   <script defer src="/js/a2-pricing.js?v=20261202-v3"></script>
