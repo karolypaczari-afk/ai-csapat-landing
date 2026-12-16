@@ -111,7 +111,7 @@
   <link rel="preload" href="/assets/fonts/inter-var-latext.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
   <link rel="stylesheet" href="/css/fonts.css">
   <!-- Önálló stíluslap: a fő landoló styles.css, hud.css és v5.css fájlja ide NEM töltődik be. -->
-  <link rel="stylesheet" href="/css/hu-aurora.css?v=20261207-ingyenes-claude">
+  <link rel="stylesheet" href="/css/hu-aurora.css?v=aurora-consent-20261216">
 
   <!-- A szolgáltatói címkéket a webes GTM tölti be. A pénztárral közös választást és a saját névtelen számlálót az oldal kezeli. -->
   <script>
@@ -156,7 +156,52 @@
         if (choice) clearLegacyAds();
         setAdConsent('default', false);
         if (adsAllowed()) setAdConsent('update', true);
+        var clarityQueue = [], clarityReady = false, clarityListening = false;
+        // A GTM csak a projekt betöltőjét figyeli. Az általa beszúrt SDK letöltése külön is meghiúsulhat.
+        var sdkRetried = false;
+        function sdkError(event) {
+          var script = event.target;
+          if (!script || script.tagName !== 'SCRIPT' || !/^https:\/\/scripts\.clarity\.ms\/\d+\.\d+\.\d+\/clarity\.js$/.test(script.src)) return;
+          window.gmCountAuroraEvent('aurora_clarity_sdk_error');
+          if (sdkRetried || clarityReady) return;
+          sdkRetried = true;
+          var src = script.src;
+          setTimeout(function () {
+            if (clarityReady) return;
+            var retry = document.createElement('script');
+            retry.async = true;
+            retry.src = src;
+            document.head.appendChild(retry);
+          }, 800);
+        }
+        window.addEventListener('error', sdkError, true);
+        function allowClarityEvents() {
+          var saved = readChoice();
+          return choice && choice.analytics && choice.pageAnalytics === true &&
+            saved && saved.analytics && saved.pageAnalytics === true;
+        }
+        function clarityEvent(name) {
+          if (!/^aurora_(?:(?:top|bottom)_(?:view|start|submit|success)|invalid|rejected|failed|network_error|lead|connect_click|prompt_copy|copy_fallback|team_click|demo_(?:claude|chatgpt|step_[1-4])|scroll_(?:300px|10|25|33|50|75|90))$/.test(name)) return;
+          if (!allowClarityEvents()) return;
+          if (clarityReady) window.clarity('event', name);
+          else if (clarityQueue.length < 64) clarityQueue.push(name);
+        }
+        function observeClarity() {
+          if (clarityListening || typeof window.clarity !== 'function') return;
+          clarityListening = true;
+          // A GTM parancssora még nem jelent működő SDK-t. Az azonosítókat nem olvassuk ki.
+          window.clarity('metadata', function () {
+            if (clarityReady) return;
+            clarityReady = true;
+            window.removeEventListener('error', sdkError, true);
+            window.gmCountAuroraEvent('aurora_clarity_ready');
+            clarityQueue.splice(0).forEach(function (name) {
+              try { clarityEvent(name); } catch (_) {}
+            });
+          }, false);
+        }
         window.gmCountAuroraEvent = function (name) {
+          try { clarityEvent(name); } catch (_) {}
           try {
             var query = new URLSearchParams(location.search);
             var paidMeta = /^(facebook|fb|instagram|ig|meta)$/i.test(query.get('utm_source') || '') &&
@@ -174,7 +219,15 @@
               }).catch(function () {});
             }
             count(name);
-            if (name === 'aurora_scroll_300px') crossed300 = true;
+            if (name === 'aurora_scroll_300px') {
+              crossed300 = true;
+              var panel = document.getElementById('gm-ad-consent');
+              if (!choice && readLegacyAds() === null && panel && !panel.hidden &&
+                  !panel.querySelector('details').open && !panel.contains(document.activeElement)) {
+                panel.classList.add('gm-scroll-notice');
+                count('aurora_scroll_notice');
+              }
+            }
             if (/^aurora_(?:load|lead|scroll_300px|connect_click|prompt_copy|team_click)$/.test(name)) {
               if (crossed300 && name !== 'aurora_scroll_300px') count('aurora_after300_' + name.slice(7));
               if (!paidMeta && (query.get('gclid') || query.get('wbraid') || query.get('gbraid') ||
@@ -188,6 +241,7 @@
         var pending = [];
         window.gmAuroraTracking = {
           flush: function () {
+            try { observeClarity(); } catch (_) {}
             var tracking = window.gmAuroraTracking;
             if (!tracking.measure) return;
             pending.splice(0).forEach(function (item) {
@@ -218,6 +272,7 @@
         // A lábléc elválasztó pontja a gombbal együtt jelenik meg, ezért a burkoló kap `hidden`-t.
         document.getElementById('gm-ad-consent-settings-wrap').hidden = false;
         function showPanel(show) {
+          panel.classList.remove('gm-scroll-notice');
           if (show && panel.hidden) window.gmCountAuroraEvent(openedFromSettings ? 'aurora_settings_panel' : 'aurora_panel');
           if (show) {
             analytics.checked = !!choice && choice.analytics;
@@ -243,12 +298,15 @@
               ads: action === 'save' ? ads.checked : action === 'allow'
             };
             choice.metaTrial = choice.ads;
+            choice.pageAnalytics = choice.analytics;
+            if (!choice.analytics) clarityQueue.length = 0;
             try {
               localStorage.setItem(storageKey, JSON.stringify(choice));
               clearLegacyAds();
             } catch (_) {}
             setAdConsent('update', choice.ads);
             window.gmCountAuroraEvent('aurora_' + (openedFromSettings ? 'settings_' : '') + action);
+            if (!openedFromSettings && panel.classList.contains('gm-scroll-notice')) window.gmCountAuroraEvent('aurora_scroll_notice_' + action);
             window.dispatchEvent(new Event('gm:aurora-lead-storage'));
             showPanel(false);
             if (openedFromSettings) settings.focus();
@@ -257,6 +315,7 @@
         });
         function rereadChoice() {
           choice = readChoice();
+          if (!allowClarityEvents()) clarityQueue.length = 0;
           if (choice) clearLegacyAds();
           window.dispatchEvent(new Event('gm:aurora-lead-storage'));
           setAdConsent('update', adsAllowed());
@@ -289,7 +348,7 @@
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
   </script>
-  <script defer src="/js/hu-aurora-gtm.js?v=aurora-funnel-20261216"></script>
+  <script defer src="/js/hu-aurora-gtm.js?v=aurora-clarity-20261216"></script>
 </head>
 <body>
   <noscript><iframe src="/api/hu-gtm-noscript.php?surface=aurora" height="1" width="1" style="display:none" title="Meta PageView"></iframe></noscript>
@@ -309,8 +368,8 @@
         <div class="gml-who"><img src="/assets/img/avatars-b/AURORA.webp" alt="AURORA" width="56" height="56"><div><strong>AURORA</strong>a Facebook Ads szakértő</div><span class="gml-tag">INGYENES</span></div>
         <h2 class="gml-h3 gml-ask">Hova küldjük a letöltési linket?</h2>
         <form class="gml-form" novalidate>
-          <label>Keresztnév<input class="gml-in" type="text" name="name" autocomplete="given-name" placeholder="Hogy szólíthatunk?"></label>
-          <label>E-mail-cím<input class="gml-in" type="email" name="email" autocomplete="email" inputmode="email" placeholder="nev@ceged.hu" required></label>
+          <label>Keresztnév<input data-clarity-mask="true" class="gml-in" type="text" name="name" autocomplete="given-name" placeholder="Hogy szólíthatunk?"></label>
+          <label>E-mail-cím<input data-clarity-mask="true" class="gml-in" type="email" name="email" autocomplete="email" inputmode="email" placeholder="nev@ceged.hu" required></label>
           <p class="gml-help">Erre a címre küldjük a letöltési linket és a telepítési útmutatót.</p>
           <p class="gml-err" role="alert"></p>
           <button class="gml-btn" type="submit">Kérem AURORÁT ingyen</button>
@@ -418,8 +477,8 @@
       <p class="gml-sub">A letöltési linket és a telepítési útmutatót e&#8209;mailben küldjük.</p>
       <div class="gml-row" data-gml-box>
         <form class="gml-form" novalidate>
-          <label>Keresztnév<input class="gml-in" type="text" name="name" autocomplete="given-name" placeholder="Hogy szólíthatunk?"></label>
-          <label>E-mail-cím<input class="gml-in" type="email" name="email" autocomplete="email" inputmode="email" placeholder="nev@ceged.hu" required></label>
+          <label>Keresztnév<input data-clarity-mask="true" class="gml-in" type="text" name="name" autocomplete="given-name" placeholder="Hogy szólíthatunk?"></label>
+          <label>E-mail-cím<input data-clarity-mask="true" class="gml-in" type="email" name="email" autocomplete="email" inputmode="email" placeholder="nev@ceged.hu" required></label>
           <button class="gml-btn" type="submit">Kérem AURORÁT ingyen</button>
           <p class="gml-err" role="alert"></p>
         </form>
@@ -449,19 +508,24 @@
      választás közös (`gm_checkout_privacy`): a fő landolóra és annak pénztárára is érvényes.
      Csak az éles hoszton jelenik meg (a <head> bootstrapja köti be). -->
 <aside class="gm-ad-consent" id="gm-ad-consent" aria-labelledby="gm-ad-consent-title" hidden>
-  <h2 id="gm-ad-consent-title" tabindex="-1">Mérési beállítások</h2>
-  <p>Te döntesz az oldal és a pénztár méréséről, valamint a Google- és Meta-hirdetések méréséről és személyre szabásáról.</p>
-  <div class="gm-ad-consent__actions">
-    <button type="button" data-ad-consent="deny">Csak a szükségesek</button>
-    <button type="button" data-ad-consent="allow">Összes engedélyezése</button>
-  </div>
-  <details>
-    <summary>Testreszabás</summary>
-    <label><input type="checkbox" data-shared-consent-analytics> Az oldal és a pénztár használatának mérése</label>
-    <label><input type="checkbox" data-shared-consent-ads> Hirdetések mérése és személyre szabása</label>
-    <button type="button" data-ad-consent="save">Választás mentése</button>
-    <p><a href="https://business.safety.google/privacy/" target="_blank" rel="noopener" aria-label="Google-adatkezelés (új lapon nyílik)">Google-adatkezelés</a> · <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta-adatkezelés</a></p>
-  </details>
-</aside>
+    <h2 id="gm-ad-consent-title" tabindex="-1">Mérési beállítások</h2>
+    <p class="gm-ad-consent__wide">Te döntesz az oldal és a pénztár méréséről, valamint a Google- és Meta-hirdetések személyre szabásáról.</p>
+    <p class="gm-ad-consent__mobile"><strong>A sütik segítenek javítani az oldalt és a pénztárat.</strong> A Google és a Meta így hozzád illő hirdetéseket mutathat.</p>
+    <div class="gm-ad-consent__actions">
+      <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="deny">
+        <span class="gm-ad-consent__wide">Csak a szükségesek</span><span class="gm-ad-consent__mobile">Elutasítom</span>
+      </button>
+      <button class="gm-btn gm-btn--primary" type="button" data-ad-consent="allow">
+        <span class="gm-ad-consent__wide">Összes engedélyezése</span><span class="gm-ad-consent__mobile">Elfogadom</span>
+      </button>
+    </div>
+    <details>
+      <summary><span class="gm-ad-consent__wide">Testreszabás</span><span class="gm-ad-consent__mobile">Beállítások</span></summary>
+      <label><input type="checkbox" data-shared-consent-analytics> Az oldal és a pénztár használatának mérése</label>
+      <label><input type="checkbox" data-shared-consent-ads> Hirdetések mérése és személyre szabása</label>
+      <button class="gm-btn gm-btn--ghost" type="button" data-ad-consent="save">Választás mentése</button>
+      <p><a href="https://business.safety.google/privacy/" target="_blank" rel="noopener" aria-label="Google-adatkezelés (új lapon nyílik)">Google-adatkezelés</a> · <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener">Meta-adatkezelés</a></p>
+    </details>
+  </aside>
 </body>
 </html>

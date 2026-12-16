@@ -43,6 +43,8 @@ $events = [
     'aurora_panel', 'aurora_allow', 'aurora_deny', 'aurora_save', 'aurora_settings_panel', 'aurora_settings_allow', 'aurora_settings_deny', 'aurora_settings_save',
     'aurora_gtm_ready', 'aurora_gtm_primary_error', 'aurora_gtm_backup_loaded', 'aurora_gtm_unavailable', 'aurora_state_changed',
     'aurora_pixel_error', 'aurora_google_error', 'aurora_clarity_error', 'aurora_lead_ga4_command', 'aurora_lead_meta_command',
+    'aurora_clarity_ready', 'aurora_clarity_sdk_error',
+    'aurora_scroll_notice', 'aurora_scroll_notice_allow', 'aurora_scroll_notice_deny', 'aurora_scroll_notice_save',
     'aurora_top_view', 'aurora_top_start', 'aurora_top_submit', 'aurora_top_success', 'aurora_bottom_view', 'aurora_bottom_start', 'aurora_bottom_submit', 'aurora_bottom_success',
     'aurora_invalid', 'aurora_rejected', 'aurora_failed', 'aurora_network_error', 'aurora_team_click', 'aurora_copy_fallback',
     'aurora_demo_claude', 'aurora_demo_chatgpt', 'aurora_demo_step_1', 'aurora_demo_step_2', 'aurora_demo_step_3', 'aurora_demo_step_4',

@@ -437,10 +437,18 @@
     }
 
     function go(n) {
+      if (!Number.isInteger(n) || n < 0 || n >= 4) return;
       clear();
+      if (!root.isConnected || !stepsEl.isConnected || !prog[n]) return;
+      main = root.querySelector('.gma-main');
+      side = root.querySelector('.gma-side');
+      if (!main || !side) return;
+      // Ha a bemutató belső elemei eltűntek két lépés között, állítsuk vissza őket.
+      if (main.querySelectorAll('.gma-scr').length !== 4 || side.querySelectorAll('div').length < 3) render();
       var scr = main.querySelectorAll('.gma-scr');
       var s = scr[n];
       var sideItems = side.querySelectorAll('div');
+      if (!s || !sideItems[2]) return;
 
       scr.forEach(function (e, i) { e.classList.toggle('on', i === n); });
       root.querySelectorAll('.gma-late').forEach(function (e) { e.classList.remove('show'); });
@@ -461,13 +469,13 @@
         later(function () { moveTo(sideItems[2].offsetParent ? sideItems[2] : hi); }, 150);
         later(function () { tap(sideItems[2]); }, 800);
         later(function () { moveTo(hi); }, 1100);
-        later(function () { hi.classList.add('hi'); tap(hi); }, 1750);
+        if (hi) later(function () { hi.classList.add('hi'); tap(hi); }, 1750);
       } else if (n === 1) {
         var b = s.querySelector('.gma-btn');
         later(function () { moveTo(b); }, 150);
         later(function () { tap(b); }, 750);
         later(function () { moveTo(hi); }, 1250);
-        later(function () { hi.classList.add('hi'); tap(hi); }, 1900);
+        if (hi) later(function () { hi.classList.add('hi'); tap(hi); }, 1900);
       } else {
         cur.classList.remove('show');
       }
@@ -489,7 +497,7 @@
 
     stepsEl.addEventListener('click', function (e) {
       var b = e.target.closest('button');
-      if (b) {
+      if (b && /^[0-3]$/.test(b.dataset.step)) {
         measure('demo_step_' + (+b.dataset.step + 1));
         go(+b.dataset.step);
       }
