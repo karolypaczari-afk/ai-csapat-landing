@@ -167,7 +167,7 @@
         var sdkRetried = false;
         function sdkError(event) {
           var script = event.target;
-          if (!script || script.tagName !== 'SCRIPT' || !/^https:\/\/scripts\.clarity\.ms\/\d+\.\d+\.\d+\/clarity\.js$/.test(script.src)) return;
+          if (!script || script.tagName !== 'SCRIPT' || !/^https:\/\/scripts\.clarity\.ms\/\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?\/clarity\.js$/.test(script.src)) return;
           window.gmCountAuroraEvent('aurora_clarity_sdk_error');
           if (sdkRetried || clarityReady) return;
           sdkRetried = true;
