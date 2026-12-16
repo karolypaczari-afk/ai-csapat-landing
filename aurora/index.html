@@ -140,11 +140,17 @@
       function clearLegacyAds() {
         try { localStorage.removeItem(legacyKey); } catch (_) {}
       }
-      function setAdConsent(command, allowed) {
+      function setAdConsent(command, allowed, selection) {
         var value = allowed ? 'granted' : 'denied';
-        window.gtag('consent', command, {
+        var consent = {
           ad_storage: value, ad_user_data: value, ad_personalization: value
-        });
+        };
+        // Egy kattintás egy teljes állapotot adjon át. A GTM később ugyanazt a mentést olvassa.
+        if (selection) {
+          var saved = readChoice();
+          consent.analytics_storage = selection.analytics && saved && saved.analytics ? 'granted' : 'denied';
+        }
+        window.gtag('consent', command, consent);
       }
       var choice = liveAds ? readChoice() : null;
       function adsAllowed() { return choice ? choice.ads : readLegacyAds() === true; }
@@ -304,7 +310,7 @@
               localStorage.setItem(storageKey, JSON.stringify(choice));
               clearLegacyAds();
             } catch (_) {}
-            setAdConsent('update', choice.ads);
+            setAdConsent('update', choice.ads, choice);
             window.gmCountAuroraEvent('aurora_' + (openedFromSettings ? 'settings_' : '') + action);
             if (!openedFromSettings && panel.classList.contains('gm-scroll-notice')) window.gmCountAuroraEvent('aurora_scroll_notice_' + action);
             window.dispatchEvent(new Event('gm:aurora-lead-storage'));
