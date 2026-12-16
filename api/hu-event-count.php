@@ -40,6 +40,15 @@ $events = [
     'gm_video_play', 'gm_ws_tab', 'aurora_load', 'aurora_lead',
     // 17/#4455: az AURORA köszönőállapotának bekötési gombja és az első kérés másolása
     'aurora_connect_click', 'aurora_prompt_copy',
+    'aurora_panel', 'aurora_allow', 'aurora_deny', 'aurora_save', 'aurora_settings_panel', 'aurora_settings_allow', 'aurora_settings_deny', 'aurora_settings_save',
+    'aurora_gtm_ready', 'aurora_gtm_primary_error', 'aurora_gtm_backup_loaded', 'aurora_gtm_unavailable', 'aurora_state_changed',
+    'aurora_pixel_error', 'aurora_google_error', 'aurora_clarity_error', 'aurora_lead_ga4_command', 'aurora_lead_meta_command',
+    'aurora_top_view', 'aurora_top_start', 'aurora_top_submit', 'aurora_top_success', 'aurora_bottom_view', 'aurora_bottom_start', 'aurora_bottom_submit', 'aurora_bottom_success',
+    'aurora_invalid', 'aurora_rejected', 'aurora_failed', 'aurora_network_error', 'aurora_team_click', 'aurora_copy_fallback',
+    'aurora_demo_claude', 'aurora_demo_chatgpt', 'aurora_demo_step_1', 'aurora_demo_step_2', 'aurora_demo_step_3', 'aurora_demo_step_4',
+    'aurora_scroll_300px', 'aurora_scroll_10', 'aurora_scroll_25', 'aurora_scroll_33', 'aurora_scroll_50', 'aurora_scroll_75', 'aurora_scroll_90',
+    'aurora_after300_lead', 'aurora_after300_connect_click', 'aurora_after300_prompt_copy', 'aurora_after300_team_click',
+    'aurora_google_load', 'aurora_google_lead', 'aurora_google_scroll_300px', 'aurora_google_connect_click', 'aurora_google_prompt_copy', 'aurora_google_team_click',
     // 17/#4558: főmenü, belépés és a konzultáció-foglaló tölcsére
     'gm_nav_open', 'gm_login_click', 'gm_consult_open', 'gm_consult_close', 'gm_consult_fallback', 'consultation_booked'
 ];

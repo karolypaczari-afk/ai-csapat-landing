@@ -14,6 +14,27 @@
 (function () {
   'use strict';
 
+  function measure(name) {
+    try { if (window.gmMeasureAurora) window.gmMeasureAurora('aurora_' + name); } catch (_) {}
+  }
+
+  function initDepth() {
+    if (!window.gmMeasureAurora) return;
+    var levels = [10, 25, 33, 50, 75, 90], next = 0, reached = false;
+    function check() {
+      var y = window.scrollY, range = document.documentElement.scrollHeight - window.innerHeight;
+      if (!reached && y >= 300) {
+        reached = true;
+        measure('scroll_300px');
+      }
+      while (range > 0 && next < levels.length && y * 100 >= range * levels[next]) measure('scroll_' + levels[next++]);
+      if (reached && next === levels.length) window.removeEventListener('scroll', check);
+    }
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('pageshow', check, { once: true });
+    check();
+  }
+
   /* ======================================================================
      1. Feliratkozó űrlap
      ----------------------------------------------------------------------
@@ -70,10 +91,19 @@
         if (rect.top < 0 || goBottom > limit) target.scrollIntoView({ block: 'start' });
         if (go && go.getBoundingClientRect().bottom > limit - 8) window.scrollBy(0, go.getBoundingClientRect().bottom - limit + 8);
       }
-      track();
     }
 
-    root.querySelectorAll('.gml-form').forEach(function (f) {
+    root.querySelectorAll('.gml-form').forEach(function (f, index) {
+      var position = index === 0 ? 'top_' : 'bottom_';
+      f.addEventListener('input', function () { measure(position + 'start'); }, { once: true });
+      if (window.IntersectionObserver) {
+        var observer = new IntersectionObserver(function (entries) {
+          if (sent || !entries.some(function (entry) { return entry.isIntersecting; })) return;
+          observer.disconnect();
+          measure(position + 'view');
+        });
+        observer.observe(f);
+      }
       f.addEventListener('submit', function (ev) {
         ev.preventDefault();
         if (sent || sending) return;
@@ -93,12 +123,14 @@
 
         err.classList.remove('on');
         if (!EMAIL_RE.test(email)) {
+          measure('invalid');
           fail(MSG_EMAIL);
           emailEl.focus();
           return;
         }
 
         sending = true;
+        measure(position + 'submit');
         btn.disabled = true;
         btn.textContent = BTN_BUSY;
 
@@ -111,11 +143,23 @@
         fetch(ENDPOINT, { method: 'POST', body: fd })
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) {
-            if (j && j.success === true) done(f.closest('[data-gml-box]'));
-            else if (j && j.errors && j.errors.fields && j.errors.fields.email) fail(MSG_EMAIL);
-            else fail(MSG_RETRY);
-          })
-          .catch(function (error) {
+            if (j && j.success === true) {
+              // Count before focus or scrolling can change the observed depth.
+              try { track(); } catch (_) { /* A címke hibája nem fedheti el a sikeres feliratkozást. */ }
+              measure(position + 'success');
+              try { done(f.closest('[data-gml-box]')); }
+              catch (error) {
+                if (typeof window.gmReportError === 'function') window.gmReportError(error, 'aurora-success');
+              }
+            } else if (j && j.errors && j.errors.fields && j.errors.fields.email) {
+              measure('rejected');
+              fail(MSG_EMAIL);
+            } else {
+              measure('failed');
+              fail(MSG_RETRY);
+            }
+          }, function (error) {
+            measure('network_error');
             // A látogató hibaüzenetet kap; a saját hibajelzőnk (a <head>-ben, csak
             // éles hoszton él) pedig megtudja, hogy az űrlap nem tudott küldeni.
             if (typeof window.gmReportError === 'function') window.gmReportError(error, 'aurora-form');
@@ -202,6 +246,32 @@
     root.addEventListener('click', onConnect);
     root.addEventListener('auxclick', onConnect);
     root.addEventListener('contextmenu', onConnect);
+    // Only the two internal calls to action. Never copy form fields or unrelated query parameters.
+    var team = root.querySelectorAll('a.gml-btn[href="https://ai-csapat.genmarketer.hu/"]');
+    function syncTeamLinks() {
+      if (location.origin !== 'https://ai-csapat.genmarketer.hu') return;
+      var source = new URLSearchParams(location.search);
+      var dest = new URL('/', location.origin);
+      var saved;
+      try { saved = JSON.parse(localStorage.getItem('gm_checkout_privacy')); } catch (_) {}
+      var ads = saved && saved.ads === true && typeof saved.analytics === 'boolean';
+      var known = {utm_source:'facebook',utm_medium:'paid',utm_campaign:'ai-csapat_csali-aurora_2026-12',utm_content:'aurora-video'};
+      Object.keys(known).concat(['utm_term','gclid','gbraid','wbraid','msclkid','fbclid']).forEach(function (key) {
+        var value = source.get(key);
+        if (value && (ads || value === known[key]) && /^[A-Za-z0-9._~-]{1,512}$/.test(value)) dest.searchParams.set(key, value);
+      });
+      team.forEach(function (link) { link.href = dest.href; });
+    }
+    syncTeamLinks();
+    window.addEventListener('gm:aurora-lead-storage', syncTeamLinks);
+    function teamClick(ev) {
+      var link = ev.target.closest && ev.target.closest('a.gml-btn');
+      if (!link || !Array.prototype.includes.call(team, link)) return;
+      syncTeamLinks();
+      if (ev.type === 'click' || ev.button === 1) measure('team_click');
+    }
+    root.addEventListener('click', teamClick);
+    root.addEventListener('auxclick', teamClick);
 
     var copied = false;
     root.addEventListener('click', function (ev) {
@@ -223,7 +293,8 @@
         var sel = window.getSelection();
         sel.removeAllRanges();
         sel.addRange(range);
-        try { if (document.execCommand('copy')) shown(); } catch (_) { /* a kijelölés megmarad */ }
+        try { if (document.execCommand('copy')) return shown(); } catch (_) { /* a kijelölés megmarad */ }
+        measure('copy_fallback');
       }
       if (!source) return;
       // A vágólap-API szinkron is dobhat (fókusz nélküli lap, régi burok): ilyenkor is a kijelölés marad.
@@ -408,6 +479,7 @@
       var b = e.target.closest('button');
       if (!b) return;
       pf = b.dataset.pf;
+      if (pf === 'claude' || pf === 'chatgpt') measure('demo_' + pf);
       root.querySelectorAll('.gma-switch button').forEach(function (x) {
         x.setAttribute('aria-selected', x === b ? 'true' : 'false');
       });
@@ -417,7 +489,10 @@
 
     stepsEl.addEventListener('click', function (e) {
       var b = e.target.closest('button');
-      if (b) go(+b.dataset.step);
+      if (b) {
+        measure('demo_step_' + (+b.dataset.step + 1));
+        go(+b.dataset.step);
+      }
     });
 
     window.addEventListener('resize', function () { cur.classList.remove('show'); });
@@ -428,5 +503,6 @@
 
   initForm();
   initConnect();
+  initDepth();
   initAnimation();
 })();
