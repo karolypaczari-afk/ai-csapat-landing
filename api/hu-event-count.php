@@ -24,6 +24,15 @@ $events = [
     'hu_gtm_ready', 'hu_gtm_primary_error', 'hu_gtm_backup_loaded', 'hu_gtm_unavailable',
     'hu_cart_source', 'hu_cart_before_gtm', 'hu_cart_ga4', 'hu_cart_ads', 'hu_cart_meta',
     'hu_google_paid_load', 'hu_google_paid_cart',
+    'gm_scroll_300px', 'gm_scroll_10', 'gm_scroll_25', 'gm_scroll_33', 'gm_scroll_50', 'gm_scroll_75', 'gm_scroll_90',
+    'hu_scroll_notice', 'hu_scroll_notice_allow', 'hu_scroll_notice_deny', 'hu_scroll_notice_save', 'hu_google_paid_300px',
+    'hu_scroll_state_changed',
+    'after300_hu_google_paid_cart', 'after300_hu_cart_source', 'after300_offer_click', 'after300_checkout_click',
+    'after300_gm_companies_switch', 'after300_gm_cycle_switch', 'after300_gm_seats_switch', 'after300_gm_faq_open',
+    'after300_gm_section_view', 'after300_gm_specialist_open', 'after300_gm_nav_click', 'after300_gm_top3_click',
+    'after300_gm_video_play', 'after300_gm_ws_tab', 'after300_gm_nav_open', 'after300_gm_login_click',
+    'after300_gm_consult_open', 'after300_gm_consult_close', 'after300_gm_consult_fallback', 'after300_consultation_booked',
+    'after300_gm_free_start', 'after300_gm_managed_start', 'after300_gm_managed_submit', 'after300_gm_managed_view',
     'settings_panel', 'settings_allow', 'settings_deny', 'settings_save',
     'gm_companies_switch', 'gm_cycle_switch', 'gm_faq_open', 'gm_free_start',
     'gm_managed_start', 'gm_managed_submit', 'gm_managed_view', 'gm_seats_switch',
@@ -42,6 +51,10 @@ if ($basket!==$wooOrigin || ($basket && ($fields[1]??'')!=='undecided')) {
     exit;
 }
 $checkout = $basket || in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3_add_payment_info', 'v3_source_load', 'v3_source_begin', 'v3_source_payment',
+    'after300_v3_source_load', 'after300_v3_source_begin', 'after300_v3_source_payment',
+    'after300_v3_pay_ready', 'after300_v3_wallet_ready', 'after300_v3_stripe_retry', 'after300_v3_stripe_failed',
+    'after300_v3_bump_on', 'after300_v3_bump_off', 'after300_v3_tier_edit', 'after300_v3_cycle_edit',
+    'after300_v3_quantity_edit', 'after300_v3_account_offer', 'after300_v3_payment_error',
     // 17/#4579: a fizetési felület betöltésének kimenete (kártyamező, tárca, Stripe.js-újrapróba, végleges hiba)
     'v3_bump_on',
     'v3_bump_off',
