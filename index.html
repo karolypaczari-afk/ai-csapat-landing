@@ -300,6 +300,15 @@
         setAdConsent('default', false);
         if (adsAllowed()) setAdConsent('update', true);
         // gm:hu-counter:start
+        // A közös app a checkout_click után ugyanabban a hívásban állítja össze a kosarat.
+        // A magyar oldal az új, tételes forrássort figyeli, a dataLayer.push változatlan.
+        function lastHuCart() {
+          var layer = window.dataLayer || [];
+          for (var i = layer.length - 1; i >= 0; i--) {
+            if (layer[i] && layer[i].event === 'gm_add_to_cart') return layer[i];
+          }
+        }
+        var observedHuCarts = new WeakSet();
         window.gmCountHuEvent = function (name) {
           if (location.pathname !== '/' && location.pathname !== '/index.html') return;
           try {
@@ -312,10 +321,35 @@
               var legacy = readLegacyAds();
               if (legacy !== null) state = legacy ? 'ads' : 'denied';
             }
-            window.fetch('/api/hu-event-count.php', {
-              method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
-              body: name + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other')
-            }).catch(function () {});
+            function count(eventName) {
+              window.fetch('/api/hu-event-count.php', {
+                method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+                body: eventName + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other')
+              }).catch(function () {});
+            }
+            count(name);
+            if (name === 'checkout_click') {
+              var previous = lastHuCart();
+              var early = !window.gmAicsManagedTracking || !window.gmAicsManagedTracking.sendEvent;
+              Promise.resolve().then(function () {
+                var row = lastHuCart();
+                if (!row || row === previous || observedHuCarts.has(row) || !Array.isArray(row.items) ||
+                    !row.items.length || row.currency !== 'HUF' || !(row.value > 0) ||
+                    !/^[a-z0-9-]{1,48}$/.test(row.cta_id)) return;
+                var link = document.querySelector('a[data-gm-cta="' + row.cta_id + '"][data-gm-checkout]');
+                if (!link || link.origin !== location.origin || link.pathname !== '/penztar/' ||
+                    !window.GM_A2 || window.GM_A2.paidCheckout !== link.origin + link.pathname) return;
+                observedHuCarts.add(row);
+                window.gmCountHuEvent('hu_cart_source');
+                if (early) window.gmCountHuEvent('hu_cart_before_gtm');
+              }).catch(function () {});
+            }
+            // A Google-bontás az eredeti számláló részhalmaza. Az URL és a kattintásazonosító helyben marad.
+            if (!paidMeta && (name === 'load' || name === 'hu_cart_source') &&
+                ((/^google$/i.test(query.get('utm_source') || '') && /^(cpc|ppc|paid|paid_search)$/i.test(query.get('utm_medium') || '')) ||
+                 query.get('gclid') || query.get('gbraid') || query.get('wbraid'))) {
+              count(name === 'load' ? 'hu_google_paid_load' : 'hu_google_paid_cart');
+            }
           } catch (_) { /* A mérés hibája nem szakíthatja meg a látogató műveletét. */ }
         };
         window.gmCountHuEvent('load');
@@ -408,6 +442,9 @@
     if (location.protocol === 'https:' && location.hostname === 'ai-csapat.genmarketer.hu' &&
         (location.pathname === '/' || location.pathname === '/index.html')) {
       var gmTracking = window.gmAicsManagedTracking = { ga4Events: [], pendingEvents: [] };
+      gmTracking.noteHuSignal = function (name) {
+        try { window.gmCountHuEvent(name); } catch (_) {}
+      };
       var gmGoogleCommands = window.gtag;
       window.gtag = function () {
         if (arguments[0] === 'event' && !gmTracking.googleReady) gmTracking.ga4Events.push(arguments);
@@ -427,7 +464,10 @@
       j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       'https://www.googletagmanager.com/gtm.js?id='+i+dl+'&gm_rev=meta-storage-20261204';
       j.onerror=function(){
+        gmTracking.noteHuSignal('hu_gtm_primary_error');
         var backup=d.createElement(s);backup.async=true;backup.src='/api/hu-gtm-script.php?gm_rev=meta-storage-20261204';
+        backup.onload=function(){gmTracking.noteHuSignal('hu_gtm_backup_loaded');};
+        backup.onerror=function(){gmTracking.noteHuSignal('hu_gtm_unavailable');};
         f.parentNode.insertBefore(backup,f);
       };
       f.parentNode.insertBefore(j,f);
