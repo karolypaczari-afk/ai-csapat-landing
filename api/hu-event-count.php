@@ -26,6 +26,8 @@ $events = [
     'hu_google_paid_load', 'hu_google_paid_cart',
     'gm_scroll_300px', 'gm_scroll_10', 'gm_scroll_25', 'gm_scroll_33', 'gm_scroll_50', 'gm_scroll_75', 'gm_scroll_90',
     'hu_scroll_notice', 'hu_scroll_notice_allow', 'hu_scroll_notice_deny', 'hu_scroll_notice_save', 'hu_google_paid_300px',
+    'hu_scroll_fold', 'hu_scroll_fold_allow', 'hu_scroll_fold_deny', 'hu_scroll_fold_save',
+    'aurora_scroll_fold', 'aurora_scroll_fold_allow', 'aurora_scroll_fold_deny', 'aurora_scroll_fold_save',
     'hu_scroll_state_changed',
     'after300_hu_google_paid_cart', 'after300_hu_cart_source', 'after300_offer_click', 'after300_checkout_click',
     'after300_gm_companies_switch', 'after300_gm_cycle_switch', 'after300_gm_seats_switch', 'after300_gm_faq_open',
@@ -63,6 +65,8 @@ if ($basket!==$wooOrigin || ($basket && ($fields[1]??'')!=='undecided')) {
 }
 $checkout = $basket || in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3_add_payment_info', 'v3_source_load', 'v3_source_begin', 'v3_source_payment',
     'after300_v3_source_load', 'after300_v3_source_begin', 'after300_v3_source_payment',
+    'v3_scroll_fold', 'v3_scroll_fold_allow', 'v3_scroll_fold_deny',
+    'after300_v3_scroll_fold', 'after300_v3_scroll_fold_allow', 'after300_v3_scroll_fold_deny',
     'after300_v3_pay_ready', 'after300_v3_wallet_ready', 'after300_v3_stripe_retry', 'after300_v3_stripe_failed',
     'after300_v3_bump_on', 'after300_v3_bump_off', 'after300_v3_tier_edit', 'after300_v3_cycle_edit',
     'after300_v3_quantity_edit', 'after300_v3_account_offer', 'after300_v3_payment_error',

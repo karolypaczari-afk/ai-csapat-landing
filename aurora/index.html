@@ -278,6 +278,7 @@
         // A lábléc elválasztó pontja a gombbal együtt jelenik meg, ezért a burkoló kap `hidden`-t.
         document.getElementById('gm-ad-consent-settings-wrap').hidden = false;
         function showPanel(show) {
+          if (show && !openedFromSettings && window.gmHuBar && window.gmHuBar.folded()) show = false;
           panel.classList.remove('gm-scroll-notice');
           if (show && panel.hidden) window.gmCountAuroraEvent(openedFromSettings ? 'aurora_settings_panel' : 'aurora_panel');
           if (show) {
@@ -291,6 +292,10 @@
         }
         // A feltétel a fő landolóéval azonos: a `metaTrial` nélküli régi választás újra kérdez.
         showPanel(choice === null || (choice.ads && choice.metaTrial !== true));
+        if (window.gmHuBar) window.gmHuBar.bind(panel, settings, function () {
+          openedFromSettings = false;
+          showPanel(false);
+        }, function (name) { window.gmCountAuroraEvent('aurora_' + name); });
         settings.addEventListener('click', function () {
           openedFromSettings = true;
           showPanel(true);
@@ -354,6 +359,7 @@
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
   </script>
+  <script defer src="/js/hu-consent-bar.js?v=20261216"></script>
   <script defer src="/js/hu-aurora-gtm.js?v=aurora-clarity-20261216"></script>
 </head>
 <body>
