@@ -1,6 +1,6 @@
 # GENmarketer – Az AI csapatod / Your AI team
 
-> [HU] A GENmarketer egy 38 fős AI-marketinges csapatot árul, amit a vevő a SAJÁT Claude- vagy ChatGPT-fiókjába telepít. Minden csapattag egy becsomagolt szakértő – piackutató, hirdetés-szövegíró, Google Ads-hirdetéskezelő, landolóoldal-szakértő, SEO-auditor, e-mail-szakértő és társaik –, aki EGY marketinges munkát végez el rendesen, ahelyett hogy általános chatbotként válaszolna. A három leggyakoribb munkát (Meta és Google Ads kampány, weboldal és landoló, szövegek és e-mail-sorozat) a csapat az elejétől a végéig elvégzi; a vevő saját fiókjaiban végzett végrehajtás mindhárom csomag (Pro, Prémium, Team) része.
+> [HU] A GENmarketer egy 39 fős AI-marketinges csapatot árul, amit a vevő a SAJÁT Claude- vagy ChatGPT-fiókjába telepít. Minden csapattag egy becsomagolt szakértő – piackutató, hirdetés-szövegíró, Google Ads-hirdetéskezelő, landolóoldal-szakértő, SEO-auditor, e-mail-szakértő és társaik –, aki EGY marketinges munkát végez el rendesen, ahelyett hogy általános chatbotként válaszolna. A három leggyakoribb munkát (Meta és Google Ads kampány, weboldal és landoló, szövegek és e-mail-sorozat) a csapat az elejétől a végéig elvégzi; a vevő saját fiókjaiban végzett végrehajtás mindhárom csomag (Pro, Prémium, Team) része.
 > [EN] GENmarketer sells a team of 28 AI marketing specialists that the customer installs into their own Claude or ChatGPT account. Each specialist is a packaged expert — market researcher, ad copywriter, Google Ads manager, landing page expert, SEO auditor, email expert and more — that does one marketing job properly instead of answering as a generic chatbot. The three most common jobs (Meta and Google Ads campaigns, website and landing page, copy and email sequences) are carried end to end; execution inside the customer's own accounts is part of the Pro and Premium plans.
 
 Ez a fájl kétnyelvű: előbb a magyar tények (a magyar landolóé, https://ai-csapat.genmarketer.hu/), utána ugyanezek angolul. Mindkét rész a MA érvényes termékről szól; az árak a közzétett listáraink, rejtett díj nincs.
@@ -19,9 +19,14 @@ Utoljára felülvizsgálva / last reviewed: 2026-10-29.
 - [Tudástár és magyar pénztár](https://tudastar.genmarketer.hu/): kurzusok, fiók és vásárlás
 
 ## A magyar landoló fő részei
-- [Mit tud](https://ai-csapat.genmarketer.hu/#use-casek): mit végez el egy GENmarketerrel bővített AI-előfizetés
-- [Csapat](https://ai-csapat.genmarketer.hu/#csapat): a csapattagok és a szerepük
-- [Hogyan működik](https://ai-csapat.genmarketer.hu/#hogyan): bekötés és használat lépésről lépésre
+- [Csomagok összehasonlítása](https://ai-csapat.genmarketer.hu/csomagok/)
+- [Adatkapcsolatok](https://ai-csapat.genmarketer.hu/csatlakozok/)
+- [Dúdoló esettanulmány](https://ai-csapat.genmarketer.hu/dudolo/)
+- [Kép- és videókészítés](https://ai-csapat.genmarketer.hu/#filmek)
+- Az első AI-csapat-előfizetésre céges vásárlásnál is jár a 30 napos pénzvisszafizetési garancia. A próbadíjra és a határidőkre az [ÁSZF 9. fejezete](https://genmarketer.hu/altalanos-szerzodesi-feltetelek/) vonatkozik.
+- [Mit tud](https://ai-csapat.genmarketer.hu/#hogyan): mit végez el egy GENmarketerrel bővített AI-előfizetés
+- [Csapat](https://ai-csapat.genmarketer.hu/csapat/): a csapattagok és a szerepük
+- [Hogyan működik](https://ai-csapat.genmarketer.hu/#bekotes): bekötés és használat lépésről lépésre
 - [Árak](https://ai-csapat.genmarketer.hu/#arazas): a Pro, a Prémium és a Team csomag, a 3 napos Pro-próba
 - [Gyakori kérdések](https://ai-csapat.genmarketer.hu/#gyik)
 - [Kipróbálás](https://ai-csapat.genmarketer.hu/#arazas): a 3 napos Pro-próba, az ára és a feltételei az „Árazás” részben
@@ -42,7 +47,7 @@ Oldal: https://ai-csapat.genmarketer.hu/aurora/
 
 ## Mit kapsz
 - A termék neve: „Az AI csapatod" (magyarul) / „Your AI team" (angolul).
-- 38 AI-szakértő tíz szakterületen: Meta Ads, Google Ads, e-mail, SEO, weboldal, social, design, videó, versenytárs-elemzés és stratégia (a bemutatott csapattagok csoportonként lent).
+- 39 AI-szakértő tíz szakterületen: Meta Ads, Google Ads, e-mail, SEO, weboldal, social, design, videó, versenytárs-elemzés és stratégia (a bemutatott csapattagok csoportonként lent).
 - Formátum: Claude Skillek és ChatGPT-kompatibilis csomagok, plusz írott tananyag és telepítési útmutató Claude-hoz, Claude Code-hoz és ChatGPT-hez.
 - Hol működik: Claude-ban és ChatGPT-ben, valamint más MCP-képes eszközökben is: Claude Code, Codex, Cursor, Gemini CLI.
 - Tipikus munkák: piac- és vevőkutatás, versenytárs- és hirdetéstár-elemzés, kampánytervezés, hirdetésszöveg-írás, Meta Ads és Google Ads kezelés, landolóoldal tervezése és megépítése, kreatív és Figma-design, videó-forgatókönyv, UGC- és hirdetésvideó-gyártás, kulcsszókutatás, technikai SEO és SEO-audit, helyi SEO, e-mail-sorozatok, előfizetéses bevételi modell, LinkedIn-jelenlét.
@@ -55,7 +60,7 @@ A landoló szerint ez a három munka a leggyakoribb az előfizetők valós haszn
 - Szövegek (CYRANO, SHERLOCK, HERMÉSZ): hirdetésszöveg, landolószöveg, hírlevél és teljes e-mail-sorozat a vevő stílusában. A sorozatot időzítve a MailerLite-fiókba is beállítják; kiküldés előtt a vevő hagyja jóvá.
 
 ## Connectorok (bekötött fiókok)
-Minden kapcsolat egyetlen GENmarketer-connectoron belül fut; a vevő a szolgáltató saját bejelentkező oldalán engedélyezi, jelszót nem ad meg. Mind a 13 connector mindhárom csomag része. A hirdetéskép- és videógyártás a Prémium és a Team csomagé.
+Minden kapcsolat egyetlen GENmarketer-connectoron belül fut; a vevő a szolgáltató saját bejelentkező oldalán engedélyezi, jelszót nem ad meg. A csomagok tartalmát az aktuális csomag-összehasonlítás részletezi. A hirdetéskép- és videógyártás a Prémium és a Team csomagé.
 - Meta Ads: fiókmenedzsment az ötlettől a kész kampányig, tömeges kreatívfeltöltés. Kampány magától nem indulhat el, és a keretnél többet nem költhet. Az Instagram-posztok statisztikáját is látja, és a jól teljesítő posztból hirdetést készít.
 - Google Ads: fiók-audit valós költésadatokból a kampányoktól a keresési kifejezésekig; kampányépítés a Google saját ellenőrzésén átfuttatva; optimalizálás csak biztonságos irányba (szüneteltet, szűkít), a keretet nem lépheti túl.
 - MailerLite: akár 20 részes autoresponder kész levelekkel és időzítéssel. Piszkozatban épül, kiküldés előtt a vevő hagyja jóvá.
@@ -90,7 +95,7 @@ Minden kapcsolat egyetlen GENmarketer-connectoron belül fut; a vevő a szolgál
 - Benne foglalt keret: Pro 1 fő és 3 cég, Prémium 1 fő és 5 cég, Team 5 fő és 50 cég. Ezen felül minden csomagban +9 990 Ft/fő és +6 990 Ft/cég havonta (6 havi számlázásnál négyszeres). Egy cég bármennyi csatornán és fiókkal egynek számít. 10 fő vagy 100 cég fölött egyedi ajánlatot adunk.
 - A 6 havi díj négy havidíjjal egyenlő (33% kedvezmény), és hathavonta ugyanezen az áron újítódik meg.
 - A Pro 3 napos próbával is indulhat 990 Ft-ért (1 fő, legfeljebb 3 cég, havi ciklus), utána 19 990 Ft/hó.
-- Mindhárom csomagban: 38 AI-szakértő folyamatos frissítéssel, 13 connector (hirdetés, analitika, e-mail, webshop, közösségi média), végrehajtás a vevő saját fiókjaiban az elérhető műveletekkel, a connector beállított végrehajtási módja szerint. A Pro élő webkutatása a vevő saját Tavily-kulcsával megy.
+- Mindhárom csomagban: 39 AI-szakértő folyamatos frissítéssel, adatkapcsolatok (hirdetés, analitika, e-mail, webshop, közösségi média), végrehajtás a vevő saját fiókjaiban az elérhető műveletekkel, a connector beállított végrehajtási módja szerint. A Pro élő webkutatása a vevő saját Tavily-kulcsával megy.
 - A Prémium ezen felül: élő webkutatás saját kulcs nélkül (havi 200 keresés), havi 100 hirdetéskép, havi 2 hirdetésvideó magyar hanggal, és a „Hirdetések készítése AI-al” kurzus.
 - A Team ezen felül: ütemezett riportok és auditok minden cégre, havi 500 hirdetéskép, 10 hirdetésvideó és 500 webes keresés a csapat közös keretéből, valamint 3 óra konzultáció ajándékba (94 990 Ft értékben).
 - Nincs hűségidő, bármikor lemondható, csomagot váltani lehet.
@@ -217,7 +222,7 @@ Szó szerinti idézetek a landolóról, ahogy ott szerepelnek. A landoló pontsz
 ## Pricing
 <!-- gm:a2-llms-en:start -->
 - Hungarian pricing model: three subscriptions, each billable monthly or every six months — Pro 19 990 HUF/month or 79 960 HUF per six months, Premium (Prémium) 39 990 HUF/month or 159 960 HUF per six months, and Team 79 990 HUF/month or 319 960 HUF per six months. The six-month rate equals four monthly payments and renews every six months at that same rate. Included: Pro 1 seat and 3 companies, Premium 1 seat and 5 companies, Team 5 seats and 50 companies; beyond that every plan adds 9 990 HUF per seat and 6 990 HUF per company per month (four times that on six-month billing). One company counts once, whatever number of channels and accounts it has. Above 10 seats or 100 companies the price is quoted individually. Pro can start with a 3-day trial for 990 HUF (1 seat, up to 3 companies, monthly), then 19 990 HUF/month. No minimum term, cancel anytime, plan switching allowed.
-- Plan difference (Hungarian offer): all three plans include all 38 AI specialists and all 13 connectors, with supported execution in the customer's own accounts according to the connector's configured execution mode; Pro does live web research with the customer's own Tavily key. Premium adds keyless live web research (200 searches a month), 100 ad images and 2 ad videos with Hungarian voice-over a month, and the „Hirdetések készítése AI-al” course. Team adds scheduled reports and audits for every company, 500 images, 10 videos and 500 searches a month from a shared team quota, and 3 hours of consultation as a gift (worth 94 990 HUF).
+- Plan difference (Hungarian offer): all three plans include all 39 AI specialists and connectors, with supported execution in the customer's own accounts according to the connector's configured execution mode; Pro does live web research with the customer's own Tavily key. Premium adds keyless live web research (200 searches a month), 100 ad images and 2 ad videos with Hungarian voice-over a month, and the „Hirdetések készítése AI-al” course. Team adds scheduled reports and audits for every company, 500 images, 10 videos and 500 searches a month from a shared team quota, and 3 hours of consultation as a gift (worth 94 990 HUF).
 <!-- gm:a2-llms-en:end -->
 - English pricing model: two offers, mirroring the Hungarian structure in euros. Two subscriptions, each billable monthly or every six months — Planner 29 EUR/month or 116 EUR per six months, and Autopilot 59 EUR/month or 236 EUR per six months. The six-month rate equals four monthly payments, so half a year costs two months less than paying monthly, and it renews every six months at that same rate. No minimum term, cancel anytime, plan switching allowed.
 - Managed tier: an optional, built-for-you level that is not sold self-serve and has no list price. GENmarketer builds the system around the customer's company, tuned to their processes, automated end to end, and keeps it running. It starts with an expression of interest on the landing page and an assessment call, not a checkout.
