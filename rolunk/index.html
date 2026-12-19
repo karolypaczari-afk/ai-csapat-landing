@@ -258,7 +258,7 @@
         var entry = new URLSearchParams(location.search);
         var qaCounter = entry.get('utm_medium') === 'test' && ['gmqa', 'kiadas'].includes(entry.get('utm_source'));
         if (route) {
-          var orderKeys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','utm_source_platform','utm_creative_format','utm_marketing_tactic','gclid','gbraid','wbraid','msclkid','fbclid'];
+          var orderKeys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','utm_source_platform','utm_creative_format','utm_marketing_tactic','gclid','gbraid','wbraid','msclkid','fbclid','dclid','gad_source','gad_campaignid','ttclid','li_fat_id','twclid','epik','sccid','yclid'];
           function carryCampaign(e) {
             var a = e.target.closest && e.target.closest('a[href]');
             if (!a || a.origin !== location.origin || !window.gmV5Page(a.pathname)) return;
@@ -531,7 +531,7 @@
       f.parentNode.insertBefore(j,f);
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
-  </script><script defer src="/js/hu-consent-visible.js?v=20261219-consent"></script><script defer src="/js/v5-measure.js?v=20261219-handoff"></script><link rel="stylesheet" href="/css/rolunk.css">
+  </script><script defer src="/js/hu-consent-visible.js?v=20261219-consent"></script><script defer src="/js/v5-measure.js?v=20261219-source"></script><link rel="stylesheet" href="/css/rolunk.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://ai-csapat.genmarketer.hu/#organization","@type":"Organization","name":"GENmarketer","url":"https://genmarketer.hu/"},{"@id":"https://ai-csapat.genmarketer.hu/#website","@type":"WebSite","url":"https://ai-csapat.genmarketer.hu/","name":"GENmarketer","inLanguage":"hu-HU","publisher":{"@id":"https://ai-csapat.genmarketer.hu/#organization"}},{"@id":"https://ai-csapat.genmarketer.hu/rolunk/#webpage","@type":"WebPage","url":"https://ai-csapat.genmarketer.hu/rolunk/","name":"Rólunk | Szántai Tibor és Paczári Károly | GENmarketer","inLanguage":"hu-HU","isPartOf":{"@id":"https://ai-csapat.genmarketer.hu/#website"},"about":{"@id":"https://ai-csapat.genmarketer.hu/#organization"}}]}</script>
 </head><body id="top" class="sub about"><header class="dark"><div class="wrap"><a class="logo" href="/"><img width="166" src="/assets/v5/brand.png" alt="GENmarketer"></a><nav id="nav"><a class="" href="/">Kezdőlap</a><a class="" href="/csatlakozok/">Connectorok</a><a class="" href="/csapat/">Csapattagok</a><a class="" href="/csomagok/">Csomagok</a></nav><a class="login" href="https://tudastar.genmarketer.hu/fiokom/">Belépés</a><a class="btn" data-gm-cta="header" data-gm-package="pro_trial" data-gm-checkout="pro_trial" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">3 nap 990 Ft-ért　→</a></div></header><main id="main">
 <section class="gm-hero gm-hero--compact">

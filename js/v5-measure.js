@@ -438,6 +438,53 @@
       return { utm_source: cleanAttributionValue(host), utm_medium: "referral", gm_attrib_inferred: "referrer_host" };
     } catch (e) { return {}; }
   }
+  // First-party order context across internal V5 pages and noreferrer links.
+  // Never save the full query, external path or browser identifiers here.
+  var orderKeys = ["dclid", "gad_source", "gad_campaignid", "ttclid", "li_fat_id", "twclid", "epik", "sccid", "yclid"];
+  function orderCampaign(query) {
+    var campaign = {};
+    ATTR_KEYS.concat(orderKeys).forEach(function (key) {
+      var value = cleanAttributionValue(query.get(key));
+      if (!value) return;
+      if (key.indexOf("utm_") === 0) campaign[key] = value.slice(0, 300);
+    });
+    var clicks = Object.assign({}, CLICK_ID_SOURCE, {
+      dclid: {utm_source:"google", utm_medium:"display"}, ttclid: {utm_source:"tiktok", utm_medium:"paid_social"},
+      li_fat_id: {utm_source:"linkedin", utm_medium:"paid_social"}, twclid: {utm_source:"x", utm_medium:"paid_social"},
+      epik: {utm_source:"pinterest", utm_medium:"paid_social"}, sccid: {utm_source:"snapchat", utm_medium:"paid_social"},
+      yclid: {utm_source:"yandex", utm_medium:"cpc"},
+      gad_source: {utm_source:"google", utm_medium:"cpc"}, gad_campaignid: {utm_source:"google", utm_medium:"cpc"}
+    });
+    var click = Object.keys(clicks).find(function (key) { return /^[A-Za-z0-9._~-]{1,300}$/.test(query.get(key) || ""); });
+    if (click) {
+      if (!campaign.utm_source || SELF_DESCRIBING_SOURCE.test(campaign.utm_source)) campaign.utm_source = clicks[click].utm_source;
+      if (!campaign.utm_medium) campaign.utm_medium = clicks[click].utm_medium;
+    }
+    return campaign;
+  }
+  function captureV5Entry() {
+    try {
+      if (EN || location.origin !== "https://ai-csapat.genmarketer.hu") return;
+      var query = new URLSearchParams(location.search);
+      var entry = { at: Date.now(), path: location.pathname, campaign: {} };
+      var tagged = ATTR_KEYS.concat(orderKeys).some(function (key) { return !!query.get(key); });
+      entry.campaign = orderCampaign(query);
+      var inferred = attributionFromReferrer(document.referrer);
+      if (inferred.utm_source) {
+        entry.ref = new URL(document.referrer).origin + "/";
+        if (!tagged) {
+          entry.campaign.utm_source = inferred.utm_source;
+          entry.campaign.utm_medium = inferred.utm_medium;
+        }
+      }
+      var previous = JSON.parse(sessionStorage.getItem("gm_v5_entry"));
+      if (!entry.ref && previous && entry.at >= previous.at && entry.at - previous.at < 1800000 &&
+          ((document.referrer && new URL(document.referrer).origin === location.origin) ||
+            performance.getEntriesByType("navigation")[0]?.type === "reload") &&
+          (!tagged || JSON.stringify(previous.campaign) === JSON.stringify(entry.campaign))) return;
+      sessionStorage.setItem("gm_v5_entry", JSON.stringify(entry));
+    } catch (ignore) { /* Link parameters still work without storage. */ }
+  }
   function ensureAdAttribution() {
     var qs = new URLSearchParams(location.search), current = readStoredAttribution(), incoming = {}, hasClickId = false;
     ATTR_KEYS.forEach(function (k) {
@@ -679,9 +726,13 @@
   function withAttribution(url) {
     try {
       var inq = new URLSearchParams(location.search);
-      var adAttrib = ensureAdAttribution();
       var out = new URL(url, location.href);
       var isV3 = out.origin === "https://ai-csapat.genmarketer.hu" && out.pathname.replace(/\/+$/, "") === "/penztar";
+      // A new platform click must not inherit another campaign's stored UTMs.
+      var orderClick = isV3 && orderKeys.some(function (key) {
+        return /^[A-Za-z0-9._~-]{1,300}$/.test(inq.get(key) || "");
+      });
+      var adAttrib = orderClick ? orderCampaign(inq) : ensureAdAttribution();
       // A VIP CartFlows natív variation-linkje megőrzi a teljes query stringet.
       // A Woo szülő+variation formája előbb tiszta /checkout/ URL-re irányított,
       // és a redirect során a Woo/PYS forrásolvasó már (direct)/(none) értéket látott.
@@ -705,6 +756,10 @@
         if (v && !out.searchParams.has(k)) out.searchParams.set(k, v);
       });
       if (isV3) {
+        orderKeys.forEach(function (key) {
+          var value = cleanAttributionValue(inq.get(key));
+          if (value && !out.searchParams.has(key)) out.searchParams.set(key, value);
+        });
         ["fbp", "fbc", "external_id"].forEach(function (key) { out.searchParams.delete(key); });
       } else {
         var metaCookies = ensureMetaCookies();
@@ -1076,6 +1131,7 @@
     document.addEventListener("visibilitychange",flush);
   }
 
+  if (window.gmV5Page?.(location.pathname)) captureV5Entry();
   window.gmBindV5 = wireCtas; wireCtas();
   if (window.gmV5Page?.(location.pathname)) {
     if (document.body.matches(".home,.csomagok")) trackViewContent();
