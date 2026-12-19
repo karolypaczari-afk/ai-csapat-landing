@@ -12,6 +12,7 @@ Utoljára felülvizsgálva / last reviewed: 2026-10-29.
 # MAGYAR – ai-csapat.genmarketer.hu
 
 ## Az oldalaink
+- [Rólunk](https://ai-csapat.genmarketer.hu/rolunk/) – Szántai Tibor és Paczári Károly bemutatkozása
 - [Céges oldal](https://genmarketer.hu/): ügynökség és kurzusok
 - [Termék-landoló, magyar](https://ai-csapat.genmarketer.hu/): az „Az AI csapatod” ajánlat
 - [AURORA, ingyenes Facebook Ads szakértő](https://ai-csapat.genmarketer.hu/aurora/): letölthető skill Claude-hoz és ChatGPT-hez
