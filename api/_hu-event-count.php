@@ -1,10 +1,12 @@
 <?php
 declare(strict_types=1);
 
-function gm_hu_count_event(string $event, string $choice, string $traffic, ?string $page = null, string $cart = ''): void
+function gm_hu_count_event(string $event, string $choice, string $traffic, ?string $page = null, string $cart = '', bool $qa = false): void
 {
     // Production siblings use the same hosting user's private home outside the document root.
     $database = getenv('GM_HU_COUNT_DB') ?: '/home/u633433930/.gm-ai-csapat-counts.sqlite';
+    // Separate file, identical aggregate schema. Existing daily, page and cart totals stay untouched.
+    if ($qa) $database .= '.qa';
     $db = new PDO('sqlite:' . $database, null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_TIMEOUT => 2
     ]);

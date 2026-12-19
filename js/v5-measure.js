@@ -754,6 +754,19 @@
     link.remove();
   }
   var pendingNavigation;
+  // A Pixel konfigurációja és az első átjáró hibájára induló tartalék kérés
+  // a dokumentum bezárásával elveszhet. Az SDK küld, mi nem ismétlünk eseményt.
+  function metaHandoffMs() {
+    try {
+      if (EN || !window.gmV5Page?.(location.pathname) || !trackingStorageAllowed() ||
+          !window.gmAicsManagedTracking?.sendEvent) return 0;
+      var ready = window.fbq?.callMethod && performance.getEntriesByType("resource").some(function (r) {
+        return r.name.startsWith("https://connect.facebook.net/signals/config/1866401038098751");
+      });
+      return ready ? 150 : 430;
+    } catch (_) { return 0; }
+  }
+  window.addEventListener("pagehide", function () { pendingNavigation = null; });
   function wireCtas() {
     document.querySelectorAll("[data-gm-cta]:not([data-bound])").forEach(function (el) { el.dataset.bound="1";
       var key = el.getAttribute("data-gm-checkout");
@@ -765,9 +778,10 @@
         // vált `pro` ↔ `pro_trial` között, egyedi ajánlatnál pedig leveszi (mailto).
         var key = el.getAttribute("data-gm-checkout");
         var isCheckout = !!(key && CHECKOUT[key]);
-        if (isCheckout && pendingNavigation) { ev.preventDefault(); return; }
+        var sameTab = isCheckout && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && !ev.button && (!el.target || el.target === "_self");
+        if (sameTab && pendingNavigation) { ev.preventDefault(); return; }
         var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-        if (isCheckout && !EN && nav && nav.type === "reload" && performance.now() < 5000 && !trackingStorageAllowed()) {
+        if (sameTab && !EN && nav && nav.type === "reload" && performance.now() < 5000 && !trackingStorageAllowed()) {
           ev.preventDefault();
           var target = checkoutTarget(el, key);
           function proceed() {
@@ -784,13 +798,22 @@
         }
         track(el.getAttribute("data-gm-package") || PKG_DEFAULT, el.getAttribute("data-gm-cta"), isCheckout, el);
         if (isCheckout) {
-          if (ev.ctrlKey || ev.metaKey || ev.shiftKey) {
+          if (!sameTab) {
             var old = el.href;
             el.href = checkoutTarget(el,key);
             setTimeout(function () { el.href = old; }, 0);
           } else {
             ev.preventDefault();
-            navigateToCheckout(checkoutTarget(el, key));
+            var url = checkoutTarget(el, key);
+            var dispatchMs = metaHandoffMs();
+            if (!dispatchMs) return navigateToCheckout(url);
+            var forward = function () {
+              if (pendingNavigation !== forward) return;
+              pendingNavigation = null;
+              navigateToCheckout(url);
+            };
+            pendingNavigation = forward;
+            setTimeout(forward, dispatchMs);
           }
         }
       });

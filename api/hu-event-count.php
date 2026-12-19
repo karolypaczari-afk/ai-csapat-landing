@@ -102,7 +102,8 @@ if (!$checkout && count($fields) === 5 && $fields[0] === 'hu_cart_source' &&
 }
 $v5 = !$checkout && count($fields) === 4 && in_array($fields[3],
     ['v5_home', 'v5_csapat', 'v5_csomagok', 'v5_csatlakozok', 'v5_dudolo', 'v5_rolunk'], true);
-if ((!$v5 && count($fields) !== 3) || strlen((string) $body) >= 100 ||
+$qa = ($_SERVER['QUERY_STRING'] ?? '') === 'qa=1';
+if (($qa && !$v5) || (isset($_GET['qa']) && !$qa) || (!$v5 && count($fields) !== 3) || strlen((string) $body) >= 100 ||
     (!$checkout && !in_array($fields[0], $events, true)) ||
     !in_array($fields[1], ['undecided', 'denied', 'analytics', 'ads', 'both'], true) ||
     !in_array($fields[2], $checkout ? ['unknown'] : ['meta_paid', 'other'], true)) {
@@ -111,10 +112,7 @@ if ((!$v5 && count($fields) !== 3) || strlen((string) $body) >= 100 ||
 }
 require_once __DIR__ . '/_hu-event-count.php';
 try {
-    if ($cart !== '') {
-        $fields[] = $cart;
-    }
-    gm_hu_count_event(...$fields);
+    gm_hu_count_event($fields[0], $fields[1], $fields[2], $fields[3] ?? null, $cart, $qa);
     http_response_code(204);
 } catch (PDOException $error) {
     http_response_code(503);

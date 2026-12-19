@@ -254,6 +254,9 @@
           return match ? 'v5_' + (match[1] || 'home') : '';
         };
         var route = window.gmV5Page(location.pathname);
+        // Kizárólag a megjelölt próbák kerülnek külön összesítőbe. A számláló nem kap UTM-et.
+        var entry = new URLSearchParams(location.search);
+        var qaCounter = entry.get('utm_medium') === 'test' && ['gmqa', 'kiadas'].includes(entry.get('utm_source'));
         if (route) {
           var orderKeys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','utm_source_platform','utm_creative_format','utm_marketing_tactic','gclid','gbraid','wbraid','msclkid','fbclid'];
           function carryCampaign(e) {
@@ -328,7 +331,7 @@
               if (legacy !== null) state = legacy ? 'ads' : 'denied';
             }
             function count(eventName) {
-              window.fetch('/api/hu-event-count.php', {
+              window.fetch('/api/hu-event-count.php' + (qaCounter ? '?qa=1' : ''), {
                 method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
                 body: eventName + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other') + '|' + route +
                   (eventName === 'hu_cart_source' && basket ? '|' + basket : '')
@@ -528,7 +531,7 @@
       f.parentNode.insertBefore(j,f);
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
-  </script><script defer src="/js/hu-consent-visible.js?v=20261219-consent"></script><script defer src="/js/v5-measure.js?v=20261219-v5"></script>
+  </script><script defer src="/js/hu-consent-visible.js?v=20261219-consent"></script><script defer src="/js/v5-measure.js?v=20261219-handoff"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://ai-csapat.genmarketer.hu/#organization","@type":"Organization","name":"GENmarketer","url":"https://genmarketer.hu/"},{"@id":"https://ai-csapat.genmarketer.hu/#website","@type":"WebSite","url":"https://ai-csapat.genmarketer.hu/","name":"GENmarketer","inLanguage":"hu-HU","publisher":{"@id":"https://ai-csapat.genmarketer.hu/#organization"}},{"@id":"https://ai-csapat.genmarketer.hu/#webpage","@type":"WebPage","url":"https://ai-csapat.genmarketer.hu/","name":"AI-csapat a ChatGPT-ben és a Claude-ban | GENmarketer","inLanguage":"hu-HU","isPartOf":{"@id":"https://ai-csapat.genmarketer.hu/#website"}}]}</script>
 </head><body id="top" class="home"><header class="dark"><div class="wrap"><a class="logo" href="/"><img width="166" src="/assets/v5/brand.png" alt="GENmarketer"></a><button id="menu" aria-expanded="false" aria-controls="nav"><i></i>Menü</button><nav id="nav"><a class="" href="/#hogyan">Hogyan működik</a><a class="" href="/#arazas">Árak</a><a class="" href="https://tidycal.com/team/genmarketer/ai-intro-meeting-30p">Ingyenes konzultáció</a><a class="" href="https://tudastar.genmarketer.hu/fiokom/">Belépés</a><a class="btn" data-gm-cta="header" data-gm-package="pro_trial" data-gm-checkout="pro_trial" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">Kipróbálom 990 Ft-ért　→</a></nav></div></header><main><section id="hero" class="dark"><div class="wrap cols"><div><h1>Az AI-csapatot<br>mi építjük. <em>Te adj neki munkát.</em></h1><p>A GENmarketer a saját ChatGPT- vagy Claude-fiókodban dolgozik. Stratégiát készít, szöveget ír, kezeli a hirdetéseidet,<br class="phone"> átnézi a SEO-t és a méréseket.<span> És ez csak néhány példa.</span></p><a class="btn" data-gm-cta="hero" data-gm-package="pro_trial" data-gm-checkout="pro_trial" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">Kipróbálom 990 Ft-ért　→</a></div><div class="show" data-hero>
 <svg class="stage" aria-hidden="true" viewBox="0 0 550 520">
