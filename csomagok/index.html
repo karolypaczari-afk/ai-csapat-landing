@@ -1,4 +1,4 @@
-<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><link rel="preload" href="/assets/fonts/inter-var-lat.woff2" as="font" type="font/woff2" crossorigin><title>Csomagok és árak | GENmarketer</title><link rel="icon" href="/assets/img/favicon-32.png"><link rel="stylesheet" href="/v5.css?v=design10"><script defer src="/js/a2-pricing.js"></script><script defer src="/v5.js?v=design10"></script><meta name="description" content="A Pro a napi marketingmunkához jó kezdés. A Prémiumban képet és videót is generálhatsz a havi keretből. A Team közös keretet ad több ügyfélhez és kollégához."><link rel="canonical" href="https://ai-csapat.genmarketer.hu/csomagok/"><meta property="og:url" content="https://ai-csapat.genmarketer.hu/csomagok/"><meta property="og:title" content="Csomagok és árak | GENmarketer"><meta property="og:description" content="A Pro a napi marketingmunkához jó kezdés. A Prémiumban képet és videót is generálhatsz a havi keretből. A Team közös keretet ad több ügyfélhez és kollégához."><meta property="og:image" content="https://ai-csapat.genmarketer.hu/assets/v5/ai-csapat-39.jpg"><meta property="og:type" content="website"><meta property="og:locale" content="hu_HU"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><style>
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><link rel="preload" href="/assets/fonts/inter-var-lat.woff2" as="font" type="font/woff2" crossorigin><title>Csomagok és árak | GENmarketer</title><link rel="icon" href="/assets/img/favicon-32.png"><link rel="stylesheet" href="/v5.css?v=20261219-v5"><script defer src="/js/a2-pricing.js"></script><script defer src="/v5.js?v=20261219-v5"></script><meta name="description" content="A Pro a napi marketingmunkához jó kezdés. A Prémiumban képet és videót is generálhatsz a havi keretből. A Team közös keretet ad több ügyfélhez és kollégához."><link rel="canonical" href="https://ai-csapat.genmarketer.hu/csomagok/"><meta property="og:url" content="https://ai-csapat.genmarketer.hu/csomagok/"><meta property="og:title" content="Csomagok és árak | GENmarketer"><meta property="og:description" content="A Pro a napi marketingmunkához jó kezdés. A Prémiumban képet és videót is generálhatsz a havi keretből. A Team közös keretet ad több ügyfélhez és kollégához."><meta property="og:image" content="https://ai-csapat.genmarketer.hu/assets/v5/ai-csapat-39.jpg"><meta property="og:type" content="website"><meta property="og:locale" content="hu_HU"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><style>
     .gm-ad-consent {
       position: fixed;
       z-index: 90;
@@ -248,8 +248,75 @@
           }
         }
         var observedHuCarts = new WeakSet();
-        window.gmCountHuEvent = function (name) {
-          if (location.pathname !== '/' && location.pathname !== '/index.html') return;
+        // Ugyanaz a zárt útvonallista vezérli a GTM-et, a számlálót és a belső átadást.
+        window.gmV5Page = function (path) {
+          var match = /^\/(?:(csapat|csomagok|csatlakozok|dudolo|rolunk)\/)?(?:index\.html)?$/.exec(path);
+          return match ? 'v5_' + (match[1] || 'home') : '';
+        };
+        var route = window.gmV5Page(location.pathname);
+        if (route) {
+          var orderKeys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','utm_source_platform','utm_creative_format','utm_marketing_tactic','gclid','gbraid','wbraid','msclkid','fbclid'];
+          function carryCampaign(e) {
+            var a = e.target.closest && e.target.closest('a[href]');
+            if (!a || a.origin !== location.origin || !window.gmV5Page(a.pathname)) return;
+            var target = new URL(a.href);
+            if (target.pathname === location.pathname && target.hash && !target.search) {
+              target.search = location.search;
+            } else {
+              var query = new URLSearchParams(location.search);
+              // #4666: a pénztár rendelési forrása csak belső útvonalakon, mérősüti nélkül.
+              var keys = orderKeys;
+              keys.forEach(function (k) {
+                var value = query.get(k);
+                if (value && !target.searchParams.has(k)) target.searchParams.set(k, value.slice(0,512));
+              });
+            }
+            if (target.href !== a.href) {
+              var original = a.getAttribute('href');
+              a.href = target.href;
+              setTimeout(function () { if (a.href === target.href) a.setAttribute('href', original); }, 0);
+            }
+          }
+          document.addEventListener('click', carryCampaign, true);
+          document.addEventListener('auxclick', carryCampaign, true);
+          // A legelső kattintás megelőzheti a defer szkripteket és a GTM-et.
+          // Csak addig tartsuk vissza, amíg mindkettő köt, legfeljebb 700 ms-ig.
+          var earlyLink, earlyTimer, earlyUntil = performance.now() + 1800;
+          function cancelEarly() { clearTimeout(earlyTimer); earlyLink = null; }
+          function releaseEarly(timeout) {
+            if (!earlyLink || (!timeout && (!earlyLink.dataset.bound || !window.gmAicsManagedTracking?.sendEvent))) return;
+            var link = earlyLink;
+            cancelEarly();
+            if (!link.isConnected) return;
+            if (link.dataset.bound) link.click();
+            else {
+              window.gmCountHuEvent('checkout_click');
+              var out = new URL(link.href), query = new URLSearchParams(location.search);
+              orderKeys.forEach(function (k) {
+                if (query.get(k) && !out.searchParams.has(k)) out.searchParams.set(k, query.get(k).slice(0,512));
+              });
+              location.assign(out.href);
+            }
+          }
+          window.addEventListener('pagehide', cancelEarly);
+          window.addEventListener('hashchange', cancelEarly);
+          window.addEventListener('click', function (e) {
+            if (!e.isTrusted) return;
+            var a = e.target.closest && e.target.closest('a[data-gm-checkout]');
+            if (a !== earlyLink && e.target.closest?.('a,button')) cancelEarly();
+            if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
+                a.origin !== location.origin || a.pathname !== '/penztar/' ||
+                (a.dataset.bound && (performance.now() >= earlyUntil || window.gmAicsManagedTracking?.sendEvent))) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (earlyLink) return;
+            earlyLink = a;
+            earlyTimer = setTimeout(function () { releaseEarly(true); }, 700);
+          }, true);
+          document.addEventListener('DOMContentLoaded', function () { releaseEarly(false); });
+        }
+        window.gmCountHuEvent = function (name, basket) {
+          if (!route) return;
           try {
             var query = new URLSearchParams(location.search);
             var paidMeta = /^(facebook|fb|instagram|ig|meta)$/i.test(query.get('utm_source') || '') &&
@@ -263,11 +330,16 @@
             function count(eventName) {
               window.fetch('/api/hu-event-count.php', {
                 method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
-                body: eventName + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other')
+                body: eventName + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other') + '|' + route +
+                  (eventName === 'hu_cart_source' && basket ? '|' + basket : '')
               }).catch(function () {});
             }
             count(name);
-            if (name === 'hu_gtm_ready') waitingDepth.splice(0).forEach(dispatchDepth);
+            if (name === 'hu_gtm_unavailable') { earlyUntil = 0; releaseEarly(true); }
+            if (name === 'hu_gtm_ready') {
+              waitingDepth.splice(0).forEach(dispatchDepth);
+              if (route) releaseEarly(false);
+            }
             if (crossed300 && /^(?:checkout_click|offer_click|hu_cart_source|gm_(?:companies_switch|cycle_switch|seats_switch|faq_open|section_view|specialist_open|nav_click|top3_click|video_play|ws_tab|nav_open|login_click|consult_open|consult_close|consult_fallback|free_start|managed_start|managed_submit|managed_view)|consultation_booked)$/.test(name)) {
               count('after300_' + name);
             }
@@ -285,7 +357,9 @@
                 if (!link || link.origin !== location.origin || link.pathname !== '/penztar/' ||
                     !window.GM_A2 || window.GM_A2.paidCheckout !== link.origin + link.pathname) return;
                 observedHuCarts.add(row);
-                window.gmCountHuEvent('hu_cart_source');
+                var q = new URL(link.href).searchParams;
+                var basket = [row.package, q.get('ciklus'), q.get('fo'), q.get('ceg'), row.value].join('.');
+                window.gmCountHuEvent('hu_cart_source', basket);
                 if (early) window.gmCountHuEvent('hu_cart_before_gtm');
               }).catch(function () {});
             }
@@ -300,7 +374,7 @@
         };
         window.gmCountHuEvent('load');
         document.addEventListener('DOMContentLoaded', function () {
-          if (location.pathname !== '/' && location.pathname !== '/index.html') return;
+          if (!route) return;
           var levels = [10, 25, 33, 50, 75, 90];
           var next = 0;
           var panel = document.getElementById('gm-ad-consent');
@@ -421,7 +495,7 @@
     })();
   </script><script data-gm-live-gtm>
     if (location.protocol === 'https:' && location.hostname === 'ai-csapat.genmarketer.hu' &&
-        ["/","/index.html","/csapat/","/csapat/index.html","/csomagok/","/csomagok/index.html","/csatlakozok/","/csatlakozok/index.html","/dudolo/","/dudolo/index.html"].includes(location.pathname)) {
+        window.gmV5Page && window.gmV5Page(location.pathname)) {
       var gmTracking = window.gmAicsManagedTracking = { ga4Events: [], pendingEvents: [] };
       gmTracking.noteHuSignal = function (name) {
         try { window.gmCountHuEvent(name); } catch (_) {}
@@ -454,7 +528,9 @@
       f.parentNode.insertBefore(j,f);
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
-  </script><script defer src="/js/hu-consent-visible.js"></script><script defer src="/js/v5-measure.js"></script></head><body id="top" class="sub csomagok"><header class="dark"><div class="wrap"><a class="logo" href="/"><img width="166" src="/assets/v5/brand.png" alt="GENmarketer"></a><nav id="nav"><a class="" href="/">Kezdőlap</a><a class="" href="/csatlakozok/">Connectorok</a><a class="" href="/csapat/">Csapattagok</a><a class="current" href="/csomagok/">Csomagok</a></nav><a class="login" href="https://tudastar.genmarketer.hu/fiokom/">Belépés</a><a class="btn" data-gm-cta="header" data-gm-package="pro_trial" data-gm-checkout="pro_trial" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">3 nap 990 Ft-ért　→</a></div></header><main><section class="dark directory"><div class="wrap"><small class="tag">✦　CSOMAGOK / ÖSSZEHASONLÍTÁS</small><h1>Melyik csomag illik <em>a munkádhoz?</em></h1><p>A Pro a napi marketingmunkához jó kezdés. A Prémiumban képet és videót is generálhatsz a havi keretből. A Team közös keretet ad több ügyfélhez és kollégához.</p></div></section><section class="ice"><div class="wrap"><table><tr><th>Díjak és létszám</th><th>Pro</th><th>Prémium</th><th>Team</th></tr><tr><td>Havonta, bruttó</td><td>19 990 Ft</td><td>39 990 Ft</td><td>79 990 Ft</td></tr><tr><td>Féléves díjfizetésnél, havonta</td><td>13 327 Ft</td><td>26 660 Ft</td><td>53 327 Ft</td></tr><tr><td>Felhasználók</td><td>1 fő</td><td>1 fő</td><td>5 fő</td></tr><tr><td>Cégek</td><td>3</td><td>5</td><td>50</td></tr></table><table><tr><th>Szakértelem és hozzáférés</th><th>Pro</th><th>Prémium</th><th>Team</th></tr><tr><td>AI-csapattagok</td><td>39</td><td>39</td><td>39</td></tr><tr><td>Frissítések és új szakértők</td><td>Jár</td><td>Jár</td><td>Jár</td></tr><tr><td>Marketingfeladatok</td><td>Korlátlan</td><td>Korlátlan</td><td>Korlátlan</td></tr><tr><td>Saját connectorok</td><td>Jár</td><td>Jár</td><td>Jár</td></tr><tr><td>Módosítás az erre alkalmas fiókokban</td><td>Igen</td><td>Igen</td><td>Igen</td></tr></table><table><tr><th>Kreatívok és kutatás</th><th>Pro</th><th>Prémium</th><th>Team</th></tr><tr><td>Webkutatás havonta</td><td>Saját kulcs</td><td>200 keresés</td><td>500 keresés</td></tr><tr><td>Beépített képgenerálás havonta</td><td>Nincs</td><td>100 kép</td><td>500 kép</td></tr><tr><td>Generált videó havonta, 15 mp</td><td>Nincs</td><td>2 videó</td><td>10 videó</td></tr><tr><td>Magyar hang és felirat a generált videón</td><td>Nincs</td><td>Jár</td><td>Jár</td></tr></table><table><tr><th>További szolgáltatások</th><th>Pro</th><th>Prémium</th><th>Team</th></tr><tr><td>AI-hirdetéskészítési kurzus</td><td>Nincs</td><td>Jár</td><td>Jár</td></tr><tr><td>Ütemezett riportok és auditok</td><td>Nincs</td><td>Nincs</td><td>Jár</td></tr><tr><td>Személyes konzultáció</td><td>Nincs</td><td>Nincs</td><td>3 óra</td></tr><tr><td>Háromnapos próba</td><td>990 Ft</td><td>Nincs</td><td>Nincs</td></tr></table><div class="expansion"><h2>Ha kinövöd a keretet</h2><p>Egy további felhasználó 9 990 Ft, egy újabb cég 6 990 Ft havonta. 10 fő vagy 100 cég fölött egyedi ajánlatot kérhetsz.</p><a class="more" href="https://tidycal.com/team/genmarketer/ai-intro-meeting-30p">Konzultációt foglalok ↗</a></div><p>Féléves díjfizetésnél az egy hónapra jutó bruttó árat látod. A Team kép- és videókerete közös. A ChatGPT vagy a Claude díját külön fizeted.</p><a class="more" href="/csatlakozok/">Melyik fiókban mit tehet a csapat?　→</a><div class="filters"><a class="btn" data-offer="pro" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">Pro próba 990 Ft-ért　→</a><a class="btn" data-offer="premium" href="https://ai-csapat.genmarketer.hu/penztar/?products=8205%3A1&amp;csomag=a2_premium&amp;ciklus=havi&amp;fo=1&amp;ceg=5">Prémiumot választok　→</a><a class="btn" data-offer="team" href="https://ai-csapat.genmarketer.hu/penztar/?products=8226%3A1&amp;csomag=a2_team&amp;ciklus=havi&amp;fo=5&amp;ceg=50">Teamet választok　→</a></div></div></section><div class="sub-end wrap"><a class="" href="/">←　Vissza a főoldalra</a><a class="btn" data-offer="pro" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">3 nap Pro 990 Ft-ért　→</a><p>A próba után 19 990 Ft/hó. Bármikor lemondhatod.</p></div></main><footer class="sublegal"><div><small><a class="" href="https://genmarketer.hu/adatkezelesi-tajekoztato/">Adatkezelési tájékoztató</a><a class="" href="https://genmarketer.hu/altalanos-szerzodesi-feltetelek/">ÁSZF</a><a class="" href="https://genmarketer.hu/cookie-tajekoztato/">Sütik</a><span>© 2026 GENmarketer</span><button id="gm-ad-consent-settings" type="button" aria-controls="gm-ad-consent" aria-expanded="false" hidden>Mérési beállítások</button></small></div></footer><aside class="gm-ad-consent" id="gm-ad-consent" aria-labelledby="gm-ad-consent-title" hidden>
+  </script><script defer src="/js/hu-consent-visible.js?v=20261219-consent"></script><script defer src="/js/v5-measure.js?v=20261219-v5"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://ai-csapat.genmarketer.hu/#organization","@type":"Organization","name":"GENmarketer","url":"https://genmarketer.hu/"},{"@id":"https://ai-csapat.genmarketer.hu/#website","@type":"WebSite","url":"https://ai-csapat.genmarketer.hu/","name":"GENmarketer","inLanguage":"hu-HU","publisher":{"@id":"https://ai-csapat.genmarketer.hu/#organization"}},{"@id":"https://ai-csapat.genmarketer.hu/csomagok/#webpage","@type":"WebPage","url":"https://ai-csapat.genmarketer.hu/csomagok/","name":"Csomagok és árak | GENmarketer","inLanguage":"hu-HU","isPartOf":{"@id":"https://ai-csapat.genmarketer.hu/#website"}}]}</script>
+</head><body id="top" class="sub csomagok"><header class="dark"><div class="wrap"><a class="logo" href="/"><img width="166" src="/assets/v5/brand.png" alt="GENmarketer"></a><nav id="nav"><a class="" href="/">Kezdőlap</a><a class="" href="/csatlakozok/">Connectorok</a><a class="" href="/csapat/">Csapattagok</a><a class="current" href="/csomagok/">Csomagok</a></nav><a class="login" href="https://tudastar.genmarketer.hu/fiokom/">Belépés</a><a class="btn" data-gm-cta="header" data-gm-package="pro_trial" data-gm-checkout="pro_trial" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">3 nap 990 Ft-ért　→</a></div></header><main><section class="dark directory"><div class="wrap"><small class="tag">✦　CSOMAGOK / ÖSSZEHASONLÍTÁS</small><h1>Melyik csomag illik <em>a munkádhoz?</em></h1><p>A Pro a napi marketingmunkához jó kezdés. A Prémiumban képet és videót is generálhatsz a havi keretből. A Team közös keretet ad több ügyfélhez és kollégához.</p></div></section><section class="ice"><div class="wrap"><table><tr><th>Díjak és létszám</th><th>Pro</th><th>Prémium</th><th>Team</th></tr><tr><td>Havonta, bruttó</td><td>19 990 Ft</td><td>39 990 Ft</td><td>79 990 Ft</td></tr><tr><td>Féléves díjfizetésnél, havonta</td><td>13 327 Ft</td><td>26 660 Ft</td><td>53 327 Ft</td></tr><tr><td>Felhasználók</td><td>1 fő</td><td>1 fő</td><td>5 fő</td></tr><tr><td>Cégek</td><td>3</td><td>5</td><td>50</td></tr></table><table><tr><th>Szakértelem és hozzáférés</th><th>Pro</th><th>Prémium</th><th>Team</th></tr><tr><td>AI-csapattagok</td><td>39</td><td>39</td><td>39</td></tr><tr><td>Frissítések és új szakértők</td><td>Jár</td><td>Jár</td><td>Jár</td></tr><tr><td>Marketingfeladatok</td><td>Korlátlan</td><td>Korlátlan</td><td>Korlátlan</td></tr><tr><td>Saját connectorok</td><td>Jár</td><td>Jár</td><td>Jár</td></tr><tr><td>Módosítás az erre alkalmas fiókokban</td><td>Igen</td><td>Igen</td><td>Igen</td></tr></table><table><tr><th>Kreatívok és kutatás</th><th>Pro</th><th>Prémium</th><th>Team</th></tr><tr><td>Webkutatás havonta</td><td>Saját kulcs</td><td>200 keresés</td><td>500 keresés</td></tr><tr><td>Beépített képgenerálás havonta</td><td>Nincs</td><td>100 kép</td><td>500 kép</td></tr><tr><td>Generált videó havonta, 15 mp</td><td>Nincs</td><td>2 videó</td><td>10 videó</td></tr><tr><td>Magyar hang és felirat a generált videón</td><td>Nincs</td><td>Jár</td><td>Jár</td></tr></table><table><tr><th>További szolgáltatások</th><th>Pro</th><th>Prémium</th><th>Team</th></tr><tr><td>AI-hirdetéskészítési kurzus</td><td>Nincs</td><td>Jár</td><td>Jár</td></tr><tr><td>Ütemezett riportok és auditok</td><td>Nincs</td><td>Nincs</td><td>Jár</td></tr><tr><td>Személyes konzultáció</td><td>Nincs</td><td>Nincs</td><td>3 óra</td></tr><tr><td>Háromnapos próba</td><td>990 Ft</td><td>Nincs</td><td>Nincs</td></tr></table><div class="expansion"><h2>Ha kinövöd a keretet</h2><p>Egy további felhasználó 9 990 Ft, egy újabb cég 6 990 Ft havonta. 10 fő vagy 100 cég fölött egyedi ajánlatot kérhetsz.</p><a class="more" href="https://tidycal.com/team/genmarketer/ai-intro-meeting-30p">Konzultációt foglalok ↗</a></div><p>Féléves díjfizetésnél az egy hónapra jutó bruttó árat látod. A Team kép- és videókerete közös. A ChatGPT vagy a Claude díját külön fizeted.</p><a class="more" href="/csatlakozok/">Melyik fiókban mit tehet a csapat?　→</a><div class="filters"><a class="btn" data-offer="pro" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">Pro próba 990 Ft-ért　→</a><a class="btn" data-offer="premium" href="https://ai-csapat.genmarketer.hu/penztar/?products=8205%3A1&amp;csomag=a2_premium&amp;ciklus=havi&amp;fo=1&amp;ceg=5">Prémiumot választok　→</a><a class="btn" data-offer="team" href="https://ai-csapat.genmarketer.hu/penztar/?products=8226%3A1&amp;csomag=a2_team&amp;ciklus=havi&amp;fo=5&amp;ceg=50">Teamet választok　→</a></div></div></section><div class="sub-end wrap"><a class="" href="/">←　Vissza a főoldalra</a><a class="btn" data-offer="pro" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">3 nap Pro 990 Ft-ért　→</a><p>A próba után 19 990 Ft/hó. Bármikor lemondhatod.</p></div></main><footer class="sublegal"><div><small><a class="" href="https://genmarketer.hu/adatkezelesi-tajekoztato/">Adatkezelési tájékoztató</a><a class="" href="https://genmarketer.hu/altalanos-szerzodesi-feltetelek/">ÁSZF</a><a class="" href="https://genmarketer.hu/cookie-tajekoztato/">Sütik</a><span>© 2026 GENmarketer</span><button id="gm-ad-consent-settings" type="button" aria-controls="gm-ad-consent" aria-expanded="false" hidden>Mérési beállítások</button></small></div></footer><aside class="gm-ad-consent" id="gm-ad-consent" aria-labelledby="gm-ad-consent-title" hidden>
     <h2 id="gm-ad-consent-title" tabindex="-1">Mérési beállítások</h2>
     <p class="gm-ad-consent__wide">Te döntesz az oldal és a pénztár méréséről, valamint a Google- és Meta-hirdetések személyre szabásáról.</p>
     <p class="gm-ad-consent__mobile"><strong>A sütik segítenek javítani az oldalt és a pénztárat.</strong> A Google és a Meta így hozzád illő hirdetéseket mutathat.</p>

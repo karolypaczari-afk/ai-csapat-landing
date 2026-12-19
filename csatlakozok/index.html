@@ -1,4 +1,4 @@
-<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><link rel="preload" href="/assets/fonts/inter-var-lat.woff2" as="font" type="font/woff2" crossorigin><title>18 csatlakozó | GENmarketer</title><link rel="icon" href="/assets/img/favicon-32.png"><link rel="stylesheet" href="/v5.css?v=design10"><style>.connector:target{outline:2px solid #00919b;outline-offset:4px}
+<!doctype html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="index,follow"><link rel="preload" href="/assets/fonts/inter-var-lat.woff2" as="font" type="font/woff2" crossorigin><title>18 csatlakozó | GENmarketer</title><link rel="icon" href="/assets/img/favicon-32.png"><link rel="stylesheet" href="/v5.css?v=20261219-v5"><style>.connector:target{outline:2px solid #00919b;outline-offset:4px}
 .connector summary.entry{cursor:pointer;list-style:none;grid-template-columns:54px 19% 26% 1fr 44px;gap:8px}
 .connector summary::-webkit-details-marker{display:none}
 .connector summary:after{content:'+';text-align:center;justify-self:end;background:#e6f4f7;border-radius:50%;width:34px;line-height:34px;color:var(--sea);font-size:23px}
@@ -26,7 +26,7 @@
  .connector .explanation{grid-template-columns:1fr;padding-left:0;gap:18px}
 }
 @media(max-width:580px){#egyutt .sources{grid-template-columns:1fr}#egyutt{padding:40px 0}}
-</style><script defer src="/js/a2-pricing.js"></script><script defer src="/v5.js?v=design10"></script><meta name="description" content="Nyisd le a szolgáltatások leírását, és nézd meg, mit kérhetsz a csapattól. Több fiók adatait is összevetheted egy beszélgetésben. A hozzáférést szolgáltatásonként te adod meg."><link rel="canonical" href="https://ai-csapat.genmarketer.hu/csatlakozok/"><meta property="og:url" content="https://ai-csapat.genmarketer.hu/csatlakozok/"><meta property="og:title" content="18 csatlakozó | GENmarketer"><meta property="og:description" content="Nyisd le a szolgáltatások leírását, és nézd meg, mit kérhetsz a csapattól. Több fiók adatait is összevetheted egy beszélgetésben. A hozzáférést szolgáltatásonként te adod meg."><meta property="og:image" content="https://ai-csapat.genmarketer.hu/assets/v5/ai-csapat-39.jpg"><meta property="og:type" content="website"><meta property="og:locale" content="hu_HU"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><style>
+</style><script defer src="/js/a2-pricing.js"></script><script defer src="/v5.js?v=20261219-v5"></script><meta name="description" content="Nyisd le a szolgáltatások leírását, és nézd meg, mit kérhetsz a csapattól. Több fiók adatait is összevetheted egy beszélgetésben. A hozzáférést szolgáltatásonként te adod meg."><link rel="canonical" href="https://ai-csapat.genmarketer.hu/csatlakozok/"><meta property="og:url" content="https://ai-csapat.genmarketer.hu/csatlakozok/"><meta property="og:title" content="18 csatlakozó | GENmarketer"><meta property="og:description" content="Nyisd le a szolgáltatások leírását, és nézd meg, mit kérhetsz a csapattól. Több fiók adatait is összevetheted egy beszélgetésben. A hozzáférést szolgáltatásonként te adod meg."><meta property="og:image" content="https://ai-csapat.genmarketer.hu/assets/v5/ai-csapat-39.jpg"><meta property="og:type" content="website"><meta property="og:locale" content="hu_HU"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><style>
     .gm-ad-consent {
       position: fixed;
       z-index: 90;
@@ -276,8 +276,75 @@
           }
         }
         var observedHuCarts = new WeakSet();
-        window.gmCountHuEvent = function (name) {
-          if (location.pathname !== '/' && location.pathname !== '/index.html') return;
+        // Ugyanaz a zárt útvonallista vezérli a GTM-et, a számlálót és a belső átadást.
+        window.gmV5Page = function (path) {
+          var match = /^\/(?:(csapat|csomagok|csatlakozok|dudolo|rolunk)\/)?(?:index\.html)?$/.exec(path);
+          return match ? 'v5_' + (match[1] || 'home') : '';
+        };
+        var route = window.gmV5Page(location.pathname);
+        if (route) {
+          var orderKeys = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','utm_source_platform','utm_creative_format','utm_marketing_tactic','gclid','gbraid','wbraid','msclkid','fbclid'];
+          function carryCampaign(e) {
+            var a = e.target.closest && e.target.closest('a[href]');
+            if (!a || a.origin !== location.origin || !window.gmV5Page(a.pathname)) return;
+            var target = new URL(a.href);
+            if (target.pathname === location.pathname && target.hash && !target.search) {
+              target.search = location.search;
+            } else {
+              var query = new URLSearchParams(location.search);
+              // #4666: a pénztár rendelési forrása csak belső útvonalakon, mérősüti nélkül.
+              var keys = orderKeys;
+              keys.forEach(function (k) {
+                var value = query.get(k);
+                if (value && !target.searchParams.has(k)) target.searchParams.set(k, value.slice(0,512));
+              });
+            }
+            if (target.href !== a.href) {
+              var original = a.getAttribute('href');
+              a.href = target.href;
+              setTimeout(function () { if (a.href === target.href) a.setAttribute('href', original); }, 0);
+            }
+          }
+          document.addEventListener('click', carryCampaign, true);
+          document.addEventListener('auxclick', carryCampaign, true);
+          // A legelső kattintás megelőzheti a defer szkripteket és a GTM-et.
+          // Csak addig tartsuk vissza, amíg mindkettő köt, legfeljebb 700 ms-ig.
+          var earlyLink, earlyTimer, earlyUntil = performance.now() + 1800;
+          function cancelEarly() { clearTimeout(earlyTimer); earlyLink = null; }
+          function releaseEarly(timeout) {
+            if (!earlyLink || (!timeout && (!earlyLink.dataset.bound || !window.gmAicsManagedTracking?.sendEvent))) return;
+            var link = earlyLink;
+            cancelEarly();
+            if (!link.isConnected) return;
+            if (link.dataset.bound) link.click();
+            else {
+              window.gmCountHuEvent('checkout_click');
+              var out = new URL(link.href), query = new URLSearchParams(location.search);
+              orderKeys.forEach(function (k) {
+                if (query.get(k) && !out.searchParams.has(k)) out.searchParams.set(k, query.get(k).slice(0,512));
+              });
+              location.assign(out.href);
+            }
+          }
+          window.addEventListener('pagehide', cancelEarly);
+          window.addEventListener('hashchange', cancelEarly);
+          window.addEventListener('click', function (e) {
+            if (!e.isTrusted) return;
+            var a = e.target.closest && e.target.closest('a[data-gm-checkout]');
+            if (a !== earlyLink && e.target.closest?.('a,button')) cancelEarly();
+            if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey ||
+                a.origin !== location.origin || a.pathname !== '/penztar/' ||
+                (a.dataset.bound && (performance.now() >= earlyUntil || window.gmAicsManagedTracking?.sendEvent))) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            if (earlyLink) return;
+            earlyLink = a;
+            earlyTimer = setTimeout(function () { releaseEarly(true); }, 700);
+          }, true);
+          document.addEventListener('DOMContentLoaded', function () { releaseEarly(false); });
+        }
+        window.gmCountHuEvent = function (name, basket) {
+          if (!route) return;
           try {
             var query = new URLSearchParams(location.search);
             var paidMeta = /^(facebook|fb|instagram|ig|meta)$/i.test(query.get('utm_source') || '') &&
@@ -291,11 +358,16 @@
             function count(eventName) {
               window.fetch('/api/hu-event-count.php', {
                 method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
-                body: eventName + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other')
+                body: eventName + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other') + '|' + route +
+                  (eventName === 'hu_cart_source' && basket ? '|' + basket : '')
               }).catch(function () {});
             }
             count(name);
-            if (name === 'hu_gtm_ready') waitingDepth.splice(0).forEach(dispatchDepth);
+            if (name === 'hu_gtm_unavailable') { earlyUntil = 0; releaseEarly(true); }
+            if (name === 'hu_gtm_ready') {
+              waitingDepth.splice(0).forEach(dispatchDepth);
+              if (route) releaseEarly(false);
+            }
             if (crossed300 && /^(?:checkout_click|offer_click|hu_cart_source|gm_(?:companies_switch|cycle_switch|seats_switch|faq_open|section_view|specialist_open|nav_click|top3_click|video_play|ws_tab|nav_open|login_click|consult_open|consult_close|consult_fallback|free_start|managed_start|managed_submit|managed_view)|consultation_booked)$/.test(name)) {
               count('after300_' + name);
             }
@@ -313,7 +385,9 @@
                 if (!link || link.origin !== location.origin || link.pathname !== '/penztar/' ||
                     !window.GM_A2 || window.GM_A2.paidCheckout !== link.origin + link.pathname) return;
                 observedHuCarts.add(row);
-                window.gmCountHuEvent('hu_cart_source');
+                var q = new URL(link.href).searchParams;
+                var basket = [row.package, q.get('ciklus'), q.get('fo'), q.get('ceg'), row.value].join('.');
+                window.gmCountHuEvent('hu_cart_source', basket);
                 if (early) window.gmCountHuEvent('hu_cart_before_gtm');
               }).catch(function () {});
             }
@@ -328,7 +402,7 @@
         };
         window.gmCountHuEvent('load');
         document.addEventListener('DOMContentLoaded', function () {
-          if (location.pathname !== '/' && location.pathname !== '/index.html') return;
+          if (!route) return;
           var levels = [10, 25, 33, 50, 75, 90];
           var next = 0;
           var panel = document.getElementById('gm-ad-consent');
@@ -449,7 +523,7 @@
     })();
   </script><script data-gm-live-gtm>
     if (location.protocol === 'https:' && location.hostname === 'ai-csapat.genmarketer.hu' &&
-        ["/","/index.html","/csapat/","/csapat/index.html","/csomagok/","/csomagok/index.html","/csatlakozok/","/csatlakozok/index.html","/dudolo/","/dudolo/index.html"].includes(location.pathname)) {
+        window.gmV5Page && window.gmV5Page(location.pathname)) {
       var gmTracking = window.gmAicsManagedTracking = { ga4Events: [], pendingEvents: [] };
       gmTracking.noteHuSignal = function (name) {
         try { window.gmCountHuEvent(name); } catch (_) {}
@@ -482,7 +556,9 @@
       f.parentNode.insertBefore(j,f);
       })(window,document,'script','dataLayer','GTM-5KDT726G');
     }
-  </script><script defer src="/js/hu-consent-visible.js"></script><script defer src="/js/v5-measure.js"></script></head><body id="top" class="sub csatlakozok"><header class="dark"><div class="wrap"><a class="logo" href="/"><img width="166" src="/assets/v5/brand.png" alt="GENmarketer"></a><nav id="nav"><a class="" href="/">Kezdőlap</a><a class="current" href="/csatlakozok/">Connectorok</a><a class="" href="/csapat/">Csapattagok</a><a class="" href="/csomagok/">Csomagok</a></nav><a class="login" href="https://tudastar.genmarketer.hu/fiokom/">Belépés</a><a class="btn" data-gm-cta="header" data-gm-package="pro_trial" data-gm-checkout="pro_trial" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">3 nap 990 Ft-ért　→</a></div></header><main><section class="dark directory"><div class="wrap"><small class="tag">✦　CONNECTOROK / 18 SZOLGÁLTATÁS</small><h1>Mit tehet a csapat <em>a fiókjaidban?</em></h1><p>Nyisd le a szolgáltatások leírását, és nézd meg, mit kérhetsz a csapattól. Több fiók adatait is összevetheted egy beszélgetésben. A hozzáférést szolgáltatásonként te adod meg.</p><div class="filters"><a class="" href="#g0">Hirdetések</a><a class="" href="#g1">Levelezés</a><a class="" href="#g2">Webáruház</a><a class="" href="#g3">Analitika és mérés</a><a class="" href="#g4">Weboldal</a><a class="" href="#g5">Közösségi média</a><a class="" href="#g6">Webkutatás</a><a class="" href="#egyutt">Négy connector együtt ↓</a></div></div></section><section class="directory-body"><div class="wrap"><section id="g0"><h2>01　Hirdetések<a class="" href="#top">Fel　↑</a></h2><div class="cards"><details class="connector" id="c0">
+  </script><script defer src="/js/hu-consent-visible.js?v=20261219-consent"></script><script defer src="/js/v5-measure.js?v=20261219-v5"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://ai-csapat.genmarketer.hu/#organization","@type":"Organization","name":"GENmarketer","url":"https://genmarketer.hu/"},{"@id":"https://ai-csapat.genmarketer.hu/#website","@type":"WebSite","url":"https://ai-csapat.genmarketer.hu/","name":"GENmarketer","inLanguage":"hu-HU","publisher":{"@id":"https://ai-csapat.genmarketer.hu/#organization"}},{"@id":"https://ai-csapat.genmarketer.hu/csatlakozok/#webpage","@type":"WebPage","url":"https://ai-csapat.genmarketer.hu/csatlakozok/","name":"18 csatlakozó | GENmarketer","inLanguage":"hu-HU","isPartOf":{"@id":"https://ai-csapat.genmarketer.hu/#website"},"mainEntity":{"@type":"ItemList","itemListElement":[{"@type":"ListItem","position":1,"name":"Google Ads"},{"@type":"ListItem","position":2,"name":"Meta Ads"},{"@type":"ListItem","position":3,"name":"TikTok Ads"},{"@type":"ListItem","position":4,"name":"ChatGPT Ads"},{"@type":"ListItem","position":5,"name":"MailerLite"},{"@type":"ListItem","position":6,"name":"SalesAutopilot"},{"@type":"ListItem","position":7,"name":"WooCommerce"},{"@type":"ListItem","position":8,"name":"UNAS"},{"@type":"ListItem","position":9,"name":"Shoprenter"},{"@type":"ListItem","position":10,"name":"Google Analytics 4"},{"@type":"ListItem","position":11,"name":"Microsoft Clarity"},{"@type":"ListItem","position":12,"name":"Search Console"},{"@type":"ListItem","position":13,"name":"Google Tag Manager"},{"@type":"ListItem","position":14,"name":"WordPress"},{"@type":"ListItem","position":15,"name":"Facebook"},{"@type":"ListItem","position":16,"name":"Instagram"},{"@type":"ListItem","position":17,"name":"Threads"},{"@type":"ListItem","position":18,"name":"Tavily"}]}}]}</script>
+</head><body id="top" class="sub csatlakozok"><header class="dark"><div class="wrap"><a class="logo" href="/"><img width="166" src="/assets/v5/brand.png" alt="GENmarketer"></a><nav id="nav"><a class="" href="/">Kezdőlap</a><a class="current" href="/csatlakozok/">Connectorok</a><a class="" href="/csapat/">Csapattagok</a><a class="" href="/csomagok/">Csomagok</a></nav><a class="login" href="https://tudastar.genmarketer.hu/fiokom/">Belépés</a><a class="btn" data-gm-cta="header" data-gm-package="pro_trial" data-gm-checkout="pro_trial" href="https://ai-csapat.genmarketer.hu/penztar/?products=8203%3A1&amp;csomag=a2_pro&amp;ciklus=havi&amp;fo=1&amp;ceg=3&amp;proba=1">3 nap 990 Ft-ért　→</a></div></header><main><section class="dark directory"><div class="wrap"><small class="tag">✦　CONNECTOROK / 18 SZOLGÁLTATÁS</small><h1>Mit tehet a csapat <em>a fiókjaidban?</em></h1><p>Nyisd le a szolgáltatások leírását, és nézd meg, mit kérhetsz a csapattól. Több fiók adatait is összevetheted egy beszélgetésben. A hozzáférést szolgáltatásonként te adod meg.</p><div class="filters"><a class="" href="#g0">Hirdetések</a><a class="" href="#g1">Levelezés</a><a class="" href="#g2">Webáruház</a><a class="" href="#g3">Analitika és mérés</a><a class="" href="#g4">Weboldal</a><a class="" href="#g5">Közösségi média</a><a class="" href="#g6">Webkutatás</a><a class="" href="#egyutt">Négy connector együtt ↓</a></div></div></section><section class="directory-body"><div class="wrap"><section id="g0"><h2>01　Hirdetések<a class="" href="#top">Fel　↑</a></h2><div class="cards"><details class="connector" id="c0">
     <summary class="entry"><img loading="lazy" src="/assets/img/connectors/google-ads.webp" alt="Google Ads"><h3>Google Ads</h3><b>Elemzés és kampányépítés</b><p>Melyik keresés viszi a pénzt vásárlás nélkül?</p></summary>
     <div class="explanation"><div><p>A csapat összeveti a keresési kifejezések költségét a mért konverziókkal, ellenőrzi a kampány céljait, és kulcsszóötleteket gyűjt. Így külön láthatod, hol érdemes szűkíteni a célzást, és mire építhetsz új hirdetéscsoportot.</p><p>Az ellenőrzött kampányt szüneteltetve is felépítheti. Az indítás külön lépés.</p></div>
     <blockquote><strong>Így kérheted</strong>Nézd át az elmúlt 30 nap kereséseit. Listázd a legtöbbet költő, vásárlás nélküli kifejezéseket, és indokold meg, melyiket zárnád ki.</blockquote></div>

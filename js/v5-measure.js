@@ -1,34 +1,9 @@
-/* ============================================================
-   Az AI csapatod — MISSION CONTROL showcase · vezérlés
-   GSAP + ScrollTrigger + Flip (global), Three.js hero (dyn import),
-   ágens-kártyák, adat-viz, spec-sheet modal, tracking.
-   ============================================================ */
+// Magyar V5 — mérés, ajánlat és pénztári átadás.
 (function () {
   "use strict";
 
-  // A három GSAP-fájl 2026-08-05 óta LUSTÁN töltődik (ld. loadGsap lent), ezért ezek
-  // a változók induláskor még undefined-ok, és a betöltés után kapnak értéket. Minden
-  // használati helyük igazságkapun megy át (`if (gsap && ST)`, `Flip ? … : null`), így
-  // az oldal akkor is teljes értékű, ha a vendor-fájl sosem érkezik meg.
-  var gsap = window.gsap, ST = window.ScrollTrigger, Flip = window.Flip;
-  var REDUCE = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var TEAM = window.GM_TEAM || [], AGENTS = window.GM_AGENTS || [];
-  // A látható létszám a DEKLARÁLT landoló-tényből jön (js/data.js →
-  // `window.GM_LANDING_FACTS`), nem az ágens-tömbből számolva. 2026-08-03 óta a
-  // hirdetett csapatlétszám üzleti döntés, nem az élesített skillek darabszáma —
-  // az egyes tagok állapota a kártyájukon látszik. A bedrótozott szám továbbra
-  // sem szabad: a kapu (tests/roster-counts.mjs) a prózát EHHEZ az értékhez méri.
-  var FACTS = window.GM_LANDING_FACTS || {};
-  var TEAM_COUNT = FACTS.team || AGENTS.length;
-  var AV = "/assets/img/avatars/";
-  // Nyelv: a <html lang> dönti el (HU a gyökéren, EN a /en/-en).
   var EN = (document.documentElement.getAttribute("lang") || "hu").slice(0, 2).toLowerCase() === "en";
   function tr(hu, en) { return EN ? en : hu; }
-  /* 2026-11-03, V5 (Figma 1448:470): a magyar oldalon minden portré a B irány (halványkék alap,
-     színes arc, saját színű ruha); a csapatrács portrékártyát kap, a hero egy keretszínt. Az angol
-     oldal a régi készlettel és kártyával fut tovább. */
-  var V5 = !EN;
-  if (V5) AV = "/assets/img/avatars-b/";
 
   /* ---- Tracking (portolva a prod script.js-ből) ---- */
   // Mindkét nyelv árul előfizetést (2026-07-31 óta), de KÜLÖN pénztáron — és ez a
@@ -192,7 +167,7 @@
   var A2_EXTRA_ITEM = { label: "Extra cég", itemId: "ai-csapatod-a2-extra-ceg" };
   var ATTR_COOKIE = "gm_ads_attrib";
   var META_EXT_COOKIE = "gm_meta_ext_id";
-  var ATTR_KEYS = ["gclid", "gbraid", "wbraid", "fbclid", "msclkid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"];
+  var ATTR_KEYS = ["gclid", "gbraid", "wbraid", "fbclid", "msclkid", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "utm_id", "utm_source_platform", "utm_creative_format", "utm_marketing_tactic"];
   var ATTR_VALUE_MAX = 512;
   var INTERNAL_ROOT_DOMAINS = ["genmarketer.hu", "genmarketer.eu"];
   var ORGANIC_REFERRERS = [
@@ -478,10 +453,15 @@
       // medium/campaign nem keveredhet az új source mellé; részparaméter csak a
       // már élő attributiont egészítheti ki.
       out = (hasClickId || incoming.utm_source) ? Object.assign({}, incoming) : Object.assign({}, current, incoming);
-      out.first_seen = out.first_seen || new Date().toISOString();
+      // Ne indítsuk újra a forrást azonos kampány belső navigációjakor.
+      var same = ATTR_KEYS.every(function (k) { return current[k] === out[k]; });
+      out.first_seen = (same && current.first_seen) || out.first_seen || new Date().toISOString();
       out.last_seen = new Date().toISOString();
-      out.landing_page = location.pathname;
-      try { out.referrer = document.referrer ? new URL(document.referrer).hostname.toLowerCase() : (out.referrer || ""); } catch (e) { out.referrer = ""; }
+      var ref = "";
+      try { if (document.referrer) ref = new URL(document.referrer).hostname.toLowerCase(); } catch (_) {}
+      var internal = same && ref === location.hostname;
+      out.landing_page = (internal && current.landing_page) || location.pathname;
+      out.referrer = internal ? current.referrer || "" : ref;
       writeStoredAttribution(out);
     } else {
       var inferred = attributionFromReferrer(document.referrer);
@@ -551,6 +531,14 @@
     tracking.sendEvent(channel, name, payload, eventID);
     return true;
   }
+  function measuredAttribution() {
+    var data = ensureAdAttribution();
+    // A rendelési mezők átadhatók a pénztárnak. Mérési paraméterként csak engedélyezett azonosító mehet.
+    if (!trackingStorageAllowed()) {
+      ["gclid","gbraid","wbraid","fbclid","msclkid"].forEach(function (key) { delete data[key]; });
+    }
+    return data;
+  }
   function trackInteraction(event, payload) {
     if (window.gmCountHuEvent) window.gmCountHuEvent(event);
     try {
@@ -587,7 +575,7 @@
     var itemId = meta.itemId, cartEid = eventId("add_to_cart", pkg), eid = eventId("initiate_checkout", pkg);
     var contentId = metaContentId(pkg, el);
     var metaCookies = ensureMetaCookies();
-    var adAttrib = ensureAdAttribution();
+    var adAttrib = measuredAttribution();
     // A landoló saját forrás-címkéje custom dimensionként megy — hogy a lead- és
     // vásárlásforrás eseményszinten is bontható legyen (2026-07-27 audit: 62 érintett
     // form/purchase esemény volt forrás nélkül).
@@ -599,7 +587,10 @@
     //    miközben a `utm_medium`/`campaign`/`content` helyesen átjött, és a kontroll
     //    host (genmarketer.hu, nincs rajta ilyen kulcs) normálisan attribuál.
     //    A prefix ezért nem stílus-kérdés: ez a védelem maga.
-    adAttrib = Object.assign({ gm_source: adAttrib.utm_source || "ai-csapat-landing" }, adAttrib);
+    var offer = new URL(el.href, location.href).searchParams;
+    adAttrib = Object.assign({ gm_source: adAttrib.utm_source || "ai-csapat-landing",
+      landing_page_id: window.gmV5Page?.(location.pathname), billing_cycle: offer.get("ciklus"),
+      seats: Number(offer.get("fo")), companies: Number(offer.get("ceg")) }, adAttrib);
     var item = { item_id: itemId, item_name: "Az AI csapatod - " + label, item_brand: "GENmarketer", item_category: "AI marketing training", price: value, quantity: 1 };
     // A2: a `products` minden sora külön tétel, valós darabszámmal (az Extra cég saját
     // `item_id`-val). Régi/EN linkre `lines` null, és minden a régi egytételes alak marad.
@@ -762,166 +753,8 @@
     link.click();
     link.remove();
   }
-  /* ── Havi ↔ hosszabb számlázási ciklus ─────────────────────────────────────
-   *
-   * EGY implementáció mindkét nyelvre, és MINDEN ciklus-függő értéket a MARKUP
-   * DEKLARÁL — a script nem következtet, nem számol és nem alakít sztringet.
-   *
-   * ⚠️ A `yearly` KULCS, nem állítás (2026-08-27). A magyar landolón a hosszabb
-   * ciklus azóta 6 HÓNAP (négy havidíj), az angolon még 12 hónap. A kulcs azért
-   * marad `yearly`, mert a script úgysem tud róla semmit: a felirat, az ár és a
-   * kosárlink is a markupból jön. Átnevezni csak MINDKÉT nyelven, a tesztekkel
-   * és a telemetria-dimenzióval együtt szabad — a `gm_cycle_switch` eddigi
-   * sorai különben elszakadnának az utánuk jövőktől.
-   *
-   * ☠️ Miért nem sztring-átalakítás (az első, angol változat így indult):
-   *  1. az árformátum nyelvfüggő. A `/(\d+)/` első találata a magyar
-   *     „9 990 Ft/hó"-ban a **9**, tehát a csere „99 990"-et gyártana — néma,
-   *     tízszeres tévedés a fő pénzúton;
-   *  2. az egységcímke is nyelvfüggő (`/month` vs. `Ft/hó`);
-   *  3. a GOMB FELIRATA is árat hordoz, és arról külön meg kell emlékezni.
-   * Deklarált értékkel mindhárom eltűnik: ami a kártyán áll, azt a markup mondja ki.
-   *
-   * FAIL-CLOSED: ha egy CTA-ból hiányzik a `data-yearly-href`, a kapcsoló NEM
-   * kapcsol. Éves árat hirdetni havi kosárral rosszabb, mint nem kapcsolni.
-   *
-   * A havi értékeket az ELSŐ kapcsoláskor jegyezzük meg, nem betöltéskor: addigra a
-   * `wireCtas` már ráírta a hrefre a marketing-attribúciót, és azt az éves ágnak is
-   * meg kell tartania. */
-  /* Létszám-tengely (2026-08-11). Ugyanaz az elv, mint a ciklusváltónál: minden
-   * értéket a MARKUP deklarál (`data-seat-offer` a CTA-n, `data-seat-price` az
-   * áron), a script nem számol és nem alakít sztringet — a per-férőhelyes ár
-   * NEM lineáris, tehát bármilyen számolás néma tévedést gyártana.
-   * Csak ott jelenik meg, ahol a markup kéri: a magyar landolón nincs
-   * `[data-gm-seats]`, ezért ott ez a teljes ág holt kód marad. */
-  function seatEntry(el, key, n) {
-    var raw = el.dataset[key];
-    if (!raw) return null;
-    if (!el._gmSeat) { try { el._gmSeat = JSON.parse(raw); } catch (e) { el._gmSeat = {}; } }
-    var hit = el._gmSeat[n];
-    return hit && hit.monthly && hit.yearly ? hit : null;
-  }
-  function wireBillingCycle() {
-    var box = document.querySelector("[data-gm-cycle]");
-    if (!box) return;
-    var links = [], amounts = [];
-    document.querySelectorAll("a[data-gm-checkout][data-yearly-href]").forEach(function (a) { links.push(a); });
-    document.querySelectorAll("[data-gm-price][data-yearly]").forEach(function (x) { amounts.push(x); });
-    if (!links.length) return;
-
-    /* FAIL-CLOSED a létszámra is: ha akár EGY ajánlott férőhelyhez hiányzik a
-     * deklaráció bármelyik CTA-n vagy áron, a választót ELTÁVOLÍTJUK. Egy
-     * vezérlő, ami néha rossz kosarat nyit, rosszabb, mint a hiánya. */
-    var seatBox = document.querySelector("[data-gm-seats]");
-    /* 6–10 fő (17/#3307): a második sor a választó ALATT, saját kapcsolóval. A
-     * teljesség-próba a két sor gombjait EGYÜTT méri: ha a 6–10 bármelyikéhez
-     * hiányzik a deklaráció, mindkettő eltűnik — fél választó nem marad. */
-    var extraBox = seatBox ? document.querySelector("[data-gm-seats-extra]") : null;
-    var extraSeg = extraBox ? extraBox.querySelector(".gm-cycle__seg") : null;
-    var extraToggle = extraBox ? extraBox.querySelector(".gm-seats-extra__toggle") : null;
-    if (extraBox && (!extraSeg || !extraToggle)) { extraBox.parentNode.removeChild(extraBox); extraBox = extraSeg = extraToggle = null; }
-    var seats = "1";
-    function seatButtons() {
-      var out = [];
-      [seatBox, extraBox].forEach(function (root) {
-        if (root) root.querySelectorAll("button[data-seats]").forEach(function (b) { out.push(b); });
-      });
-      return out;
-    }
-    if (seatBox) {
-      var offered = seatButtons().map(function (b) { return b.dataset.seats; });
-      var complete = offered.length > 1 && offered.every(function (n) {
-        if (n === "1") return true;
-        return links.every(function (a) { return !!seatEntry(a, "seatOffer", n); })
-            && amounts.every(function (x) { return !!seatEntry(x, "seatPrice", n); });
-      });
-      if (!complete) {
-        [seatBox, extraBox].forEach(function (el) { if (el && el.parentNode) el.parentNode.removeChild(el); });
-        seatBox = extraBox = extraSeg = extraToggle = null;
-      }
-    }
-
-    function apply(cycle) {
-      var yearly = cycle === "yearly";
-      links.forEach(function (a) {
-        // A megjegyzés MINDIG az első: ekkor a DOM még az 1 fős értéket tartja,
-        // és a `wireCtas` attribúciója már rajta van.
-        if (!a.dataset.monthlyHref) a.dataset.monthlyHref = a.getAttribute("href");
-        if (!a.dataset.monthlyLabel) a.dataset.monthlyLabel = a.innerHTML;
-        var pick = seats !== "1" ? seatEntry(a, "seatOffer", seats) : null;
-        pick = pick ? pick[cycle] : null;
-        // A markupban deklarált ciklus-/seat-cél csak az ajánlat paramétereit
-        // tartalmazza. Minden újraválasztás után vissza kell tenni a landing
-        // attribúcióját is; különben a kapcsoló ledobja az UTM-et, click ID-ket
-        // és a Meta match kulcsait még a pénztárba lépés előtt.
-        var target = pick ? pick.href : (yearly ? a.dataset.yearlyHref : a.dataset.monthlyHref);
-        a.setAttribute("href", withAttribution(target));
-        var label = pick ? pick.label : (yearly ? a.dataset.yearlyLabel : a.dataset.monthlyLabel);
-        if (label) a.innerHTML = label;
-      });
-      amounts.forEach(function (x) {
-        if (!x.dataset.monthly) x.dataset.monthly = x.innerHTML;
-        var sp = seats !== "1" ? seatEntry(x, "seatPrice", seats) : null;
-        x.innerHTML = sp ? sp[cycle] : (yearly ? x.dataset.yearly : x.dataset.monthly);
-      });
-      box.querySelectorAll("button[data-cycle]").forEach(function (b) {
-        var on = b.dataset.cycle === cycle;
-        b.classList.toggle("is-on", on);
-        b.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      box.setAttribute("data-gm-cycle", cycle);
-    }
-
-    box.addEventListener("click", function (ev) {
-      var b = ev.target.closest("button[data-cycle]");
-      if (!b) return;
-      apply(b.dataset.cycle);
-      // MIÉRT MÉRJÜK: az éves ág két hónapnyi kedvezményt ad, és a kapcsoló a
-      // legolcsóbb árbevétel-emelő elemünk — de eddig semmi nem mondta meg,
-      // hányan nyúlnak hozzá egyáltalán. A `begin_checkout` már a kapcsolás
-      // UTÁNI hrefet viszi, tehát a szándékot nem, csak az eredményt látjuk.
-      // Metára NEM megy: a ciklusválasztás elemzési kérdés (mennyien akarnak
-      // éveset), nem közönség — a szándékot a `PricingReached` már lefedi.
-      signal("gm_cycle_switch", { billing_cycle: b.dataset.cycle }, { clarityKey: "billing_cycle", clarityValue: b.dataset.cycle });
-    });
-
-    function pickSeats(n) {
-      seats = n;
-      seatButtons().forEach(function (x) {
-        var on = x.dataset.seats === seats;
-        x.classList.toggle("is-on", on);
-        x.setAttribute("aria-pressed", on ? "true" : "false");
-      });
-      seatBox.setAttribute("data-gm-seats", seats);
-      if (extraToggle) extraToggle.classList.toggle("is-on", Number(seats) > 5);
-      apply(box.getAttribute("data-gm-cycle") || "monthly");
-    }
-    function onSeatClick(ev) {
-      var b = ev.target.closest("button[data-seats]");
-      if (!b) return;
-      pickSeats(b.dataset.seats);
-      // MIÉRT MÉRJÜK: a férőhely a legnagyobb kosárérték-emelő, és eddig
-      // semmi nem mondta meg, hányan gondolkodnak egynél több licencben.
-      signal("gm_seats_switch", { seats: seats }, { clarityKey: "seats", clarityValue: seats });
-    }
-    if (seatBox) seatBox.addEventListener("click", onSeatClick);
-    if (extraBox) {
-      extraSeg.addEventListener("click", onSeatClick);
-      extraToggle.addEventListener("click", function () {
-        var open = extraSeg.hasAttribute("hidden");
-        if (open) extraSeg.removeAttribute("hidden"); else extraSeg.setAttribute("hidden", "");
-        extraToggle.setAttribute("aria-expanded", open ? "true" : "false");
-        // Becsukáskor a 6–10-es választás nem maradhat láthatatlanul érvényben:
-        // a kártya ára és a kosár a rejtett gombot követné. Vissza az alapra (1 fő).
-        if (!open && Number(seats) > 5) {
-          pickSeats("1");
-          signal("gm_seats_switch", { seats: seats }, { clarityKey: "seats", clarityValue: seats });
-        }
-      });
-    }
-  }
+  var pendingNavigation;
   function wireCtas() {
-    var pendingNavigation;
     document.querySelectorAll("[data-gm-cta]:not([data-bound])").forEach(function (el) { el.dataset.bound="1";
       var key = el.getAttribute("data-gm-checkout");
       if (key && CHECKOUT[key] && !el.hasAttribute("href")) {
@@ -950,704 +783,20 @@
           return;
         }
         track(el.getAttribute("data-gm-package") || PKG_DEFAULT, el.getAttribute("data-gm-cta"), isCheckout, el);
-        if (isCheckout) { ev.preventDefault(); navigateToCheckout(checkoutTarget(el, key)); }
-      });
-    });
-  }
-
-  /* Ingyenes csomag (17/#3644 I6): az „Ingyen kezdem” link 0 Ft-os rendelésre visz, ezért SZÁNDÉKOSAN nem
-   * `data-gm-cta`/`data-gm-checkout`: se `begin_checkout`, se `add_to_cart`, se Meta `InitiateCheckout`, se
-   * Ads-konverzió, és semmi `value`. Csak egy saját, érték nélküli jel megy (`gm_free_start`, a helyével), a
-   * regisztrációt a pénztár köszönőoldala méri (docs/69 F19). Az UTM/gclid a linkre kerül, mint a pénztár-CTA-kra.
-   * 17/#3731: a Meta is kap egy érték nélküli egyedi `FreeStart` jelet, mert a kampány CTA-kattintásait eddig csak a
-   * GA4 látta; nem standard esemény, a `CompleteRegistration` optimalizálásába nem szól bele. */
-  function wireFreeCtas() {
-    document.querySelectorAll("a[data-gm-free]").forEach(function (a) {
-      var href = a.getAttribute("href");
-      if (href) a.setAttribute("href", withAttribution(href));
-      a.addEventListener("click", function () {
-        signal("gm_free_start", { free_cta: a.getAttribute("data-gm-free") }, { meta: "FreeStart", clarityKey: "free_start", clarityValue: a.getAttribute("data-gm-free") });
-      });
-    });
-  }
-
-  /* ── A2 csomagválasztó, kártyák és táblázat (17/#3611 S8; V10 elrendezés: Tibor Figma 1186:2 / 1243:2, 2026-11-02) ──
-   * A statikus markup (generált, 1 fő · 1 cég · havi) JS nélkül is teljes ajánlat; ez a függvény csak az állapotot
-   * követi. Választó: ciklus + létszám + cégek. Ajánlás: a legolcsóbb fizetős csomag, de ha egy nagyobb legfeljebb
-   * `tie` (2000 Ft) forinttal drágább, az nyer (docs/67 §3.1). Az Ingyenes kártya nem kap kiemelést; 1 fő / 1 cég
-   * fölött halványul (is-out). Próba-CTA csak 1 fő, ≤ 3 cég, havi állásnál; plafon fölött e-mailes ajánlatkérés.
-   * Mobilon a táblázat egy csomag oszlopát mutatja: a fülek (`[data-a2-tabs]`) a `data-a2-view` attribútumot állítják. */
-  function wireA2Pricing() {
-    var A = a2Data(), root = document.querySelector("[data-gm-a2]");
-    if (!A || !root) return;
-    var NB = "\u00a0";
-    // A képlet mezői (act, kreativ, csapatfunk) a kereső kérdéseivel együtt kikerültek a lapról (V10); fix értéken maradnak,
-    // így az ajánló ugyanazzal a képlettel dönt, mint a generátor (`recommend`), és az Ingyenes sosem az ajánlott.
-    var st = { fo: 1, ceg: 1, act: "vegrehajt", kreativ: 0, csapatfunk: 0, cycle: "havi" };
-    var six = A.cycles["6havi"];
-    var MAIL = "mailto:info@genmarketer.hu?subject=Egyedi%20aj%C3%A1nlat%20-%20AI-csapat";
-    var CTA_NAME = { pro: "Pro előfizetés", premium: "Prémium előfizetés", team: "Team előfizetés" };
-    var cmp = root.querySelector(".gm-a2-cmp"), viewPick = null;
-    function ft(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, NB) + NB + "Ft"; }
-    function lvl(k) { return A.order.indexOf(k) + 1; }
-    function custom() { return st.fo > A.maxSeats || st.ceg > A.maxCompanies; }
-    function freeFit() { return !!(A.free && A.free.seats > 0 && A.free.companies > 0) && st.fo <= A.free.seats && st.ceg <= A.free.companies; }
-    function gaps(k) {
-      var out = [];
-      if (lvl(k) < 2 && st.kreativ) out.push("Nincs benne hirdetéskép, videó és beépített webkutatás");
-      if (lvl(k) < 3 && st.csapatfunk) out.push("Nincs benne ütemezett riport és konzultáció");
-      return out;
-    }
-    function q(k) { return a2Quote(k, Math.min(st.fo, A.maxSeats), Math.min(st.ceg, A.maxCompanies), st.cycle); }
-    function match() {
-      if (custom()) return A.order[A.order.length - 1];
-      var cand = A.order.filter(function (k) { return !gaps(k).length; }).map(q);
-      var rec = cand.reduce(function (m, r) { return r.monthly < m.monthly ? r : m; }, cand[0]);
-      cand.forEach(function (r) {
-        var d = r.monthly - rec.monthly;
-        if (lvl(r.key) > lvl(rec.key) && d > 0 && d <= A.tie) rec = r;
-      });
-      return rec.key;
-    }
-    function per(monthly) { return st.cycle === "6havi" ? monthly * six.multiplier / six.months : monthly; }
-    function per6(monthly) { return monthly * six.multiplier / six.months; }
-    function extraText(k, r) {
-      var ext = [];
-      if (r.xSeats) ext.push(r.xSeats + NB + "fő");
-      if (r.xCompanies) ext.push(r.xCompanies + NB + "cég");
-      return ext.length ? ft(per(A.tiers[k].base)) + " alapdíj + " + ext.join(" + ") : "";
-    }
-    function setCta(a, k) {
-      var href, label, key;
-      if (custom()) { href = MAIL; label = "Ajánlatot kérek"; key = null; }
-      else if (k === A.trial.tier && a2TrialOk(st.fo, st.ceg, st.cycle)) { href = a2TrialLink(); label = "3 nap próba: " + ft(A.trial.fee); key = k + "_trial"; }
-      else { href = a2Link(k, st.fo, st.ceg, st.cycle); label = CTA_NAME[k] || k; key = k; }
-      if (key) { a.setAttribute("data-gm-checkout", key); a.setAttribute("href", withAttribution(href)); }
-      else { a.removeAttribute("data-gm-checkout"); a.setAttribute("href", href); }
-      a.setAttribute("data-gm-package", key || k);
-      a.textContent = label;
-    }
-    function tierOf(a) {
-      var box = a.closest("[data-a2-tier]") || a.closest("[data-a2-col]");
-      return box ? (box.getAttribute("data-a2-tier") || box.getAttribute("data-a2-col")) : null;
-    }
-    function setSixLink(a, key, customOffer) {
-      if (customOffer) {
-        a.removeAttribute("data-gm-checkout");
-        a.setAttribute("href", MAIL);
-      } else {
-        a.setAttribute("data-gm-checkout", key);
-        a.setAttribute("href", withAttribution(a2Link(key, st.fo, st.ceg, "6havi")));
-      }
-    }
-    function render() {
-      var cu = custom(), m = match();
-      root.querySelectorAll("[data-a2-input]").forEach(function (inp) {
-        var k = inp.getAttribute("data-a2-input");
-        if (document.activeElement !== inp) inp.value = String(st[k]);
-      });
-      A.order.forEach(function (k) {
-        var card = root.querySelector('[data-a2-tier="' + k + '"]');
-        if (!card) return;
-        var r = q(k);
-        card.classList.toggle("is-match", k === m);
-        card.classList.toggle("is-out", gaps(k).length > 0);
-        var price = card.querySelector("[data-a2-price]");
-        if (price) price.innerHTML = cu ? "<b>Egyedi ár</b>" : "<b>" + ft(per(r.monthly)) + "</b><small>/hó</small>" + (st.cycle === "6havi" ? "<s>" + ft(r.monthly) + "</s>" : "");
-        var sixLink = card.querySelector("[data-a2-six]");
-        var billed = card.querySelector(sixLink ? "[data-a2-billed-text]" : "[data-a2-billed]");
-        if (billed) billed.innerHTML = cu ? "e-mailben küldünk ajánlatot"
-          : st.cycle === "6havi" ? "Bruttó ár · 6 havonta " + ft(r.total) + " egyben"
-          : sixLink ? "Bruttó ár ·"
-          : 'Bruttó ár · <span class="gm-a2-card__tip">6 havival ' + ft(per6(r.monthly)) + "/hó</span>";
-        if (sixLink) {
-          sixLink.hidden = cu || st.cycle === "6havi";
-          sixLink.textContent = "6 havival " + ft(per6(r.monthly)) + "/hó";
-          setSixLink(sixLink, k, cu);
+        if (isCheckout) {
+          if (ev.ctrlKey || ev.metaKey || ev.shiftKey) {
+            var old = el.href;
+            el.href = checkoutTarget(el,key);
+            setTimeout(function () { el.href = old; }, 0);
+          } else {
+            ev.preventDefault();
+            navigateToCheckout(checkoutTarget(el, key));
+          }
         }
-        var ex = card.querySelector("[data-a2-extra]");
-        if (ex) ex.textContent = cu ? "" : extraText(k, r);
-        var fo = card.querySelector("[data-a2-fo]");
-        if (fo) fo.innerHTML = cu && st.fo > A.maxSeats ? A.maxSeats + "+" + NB + "fő" : r.seats + NB + "fő" + (r.xSeats ? "<small>(+" + r.xSeats + ")</small>" : "");
-        var cg = card.querySelector("[data-a2-ceg]");
-        if (cg) cg.innerHTML = cu && st.ceg > A.maxCompanies ? A.maxCompanies + "+" + NB + "cég" : r.companies + NB + "cég" + (r.xCompanies ? "<small>(+" + r.xCompanies + ")</small>" : "");
-        // A táblázat két ársora rögzített ciklusú (havi, 6 havi), csak a létszám és a cégszám mozgatja.
-        var td = root.querySelector('[data-a2-tprice="' + k + '"]');
-        if (td) td.textContent = cu ? "Egyedi ár" : ft(r.monthly) + "/hó";
-        var td6 = root.querySelector('[data-a2-tprice6="' + k + '"]');
-        if (td6) td6.textContent = cu ? "Egyedi ár" : ft(per6(r.monthly)) + "/hó";
-        if (td6 && td6.hasAttribute("data-a2-six")) setSixLink(td6, k, cu);
-      });
-      root.querySelectorAll("a[data-a2-cta]").forEach(function (a) {
-        var k = tierOf(a);
-        if (!k) return;
-        setCta(a, k);
-        a.classList.toggle("gm-btn--primary", k === m);
-        a.classList.toggle("gm-a2-btn--out", k !== m);
-      });
-      root.querySelectorAll("[data-a2-col]").forEach(function (c) { c.classList.toggle("is-match", c.getAttribute("data-a2-col") === m); });
-      var fcard = root.querySelector("[data-a2-free]");
-      if (fcard) fcard.classList.toggle("is-out", !freeFit());
-      // Mobil táblázat-fülek: amíg a látogató nem választ, az ajánlott csomag oszlopa látszik.
-      if (cmp) {
-        var view = viewPick || m;
-        cmp.setAttribute("data-a2-view", view);
-        root.querySelectorAll("[data-a2-tabs] button[data-v]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-v") === view ? "true" : "false"); });
-      }
-      root.setAttribute("data-a2-state", [st.fo, st.ceg, st.act, st.kreativ, st.csapatfunk, st.cycle, m, cu ? "custom" : "list"].join("|"));
-    }
-    function setNum(k, v, why) {
-      var max = k === "fo" ? A.maxSeats + 1 : A.maxCompanies + 1;
-      var n = Math.min(why === "type" ? 999 : max, Math.max(1, parseInt(v, 10) || 1));
-      if (n === st[k]) return false;
-      st[k] = n;
-      return true;
-    }
-    // Jel csak VALÓDI változásra: a mezőbe a régi értéket visszaírva és kilépve nem megy új esemény
-    // (Haiku-review U2-R4). Az `input` esemény menet közben frissít, a jel a `change`-kor (véglegesítés) megy.
-    var lastSig = { fo: st.fo, ceg: st.ceg };
-    function signalNum(k) {
-      if (st[k] === lastSig[k]) return;
-      lastSig[k] = st[k];
-      if (k === "fo") signal("gm_seats_switch", { seats: String(st.fo) }, { clarityKey: "seats", clarityValue: st.fo });
-      else signal("gm_companies_switch", { companies: String(st.ceg) }, { clarityKey: "companies", clarityValue: st.ceg });
-    }
-    root.addEventListener("click", function (ev) {
-      var step = ev.target.closest("button[data-a2-step]");
-      if (step) {
-        var k = step.getAttribute("data-a2-step");
-        if (setNum(k, st[k] + Number(step.getAttribute("data-d")), "step")) { render(); signalNum(k); }
-        return;
-      }
-      var tab = ev.target.closest("[data-a2-tabs] button[data-v]");
-      if (tab) { viewPick = tab.getAttribute("data-v"); render(); return; }
-      var chip = ev.target.closest("[data-a2-q] button[data-v]");
-      if (!chip) return;
-      var g = chip.closest("[data-a2-q]"), qk = g.getAttribute("data-a2-q"), v = chip.getAttribute("data-v");
-      g.querySelectorAll("button[data-v]").forEach(function (b) { b.setAttribute("aria-pressed", b === chip ? "true" : "false"); });
-      if (st[qk] === v) return;
-      st[qk] = v;
-      render();
-      // A ciklus-dimenzió értékei a régi HU-sorokkal folytonosak maradnak (havi = "monthly", 6 havi = "yearly").
-      if (qk === "cycle") signal("gm_cycle_switch", { billing_cycle: v === "6havi" ? "yearly" : "monthly" }, { clarityKey: "billing_cycle", clarityValue: v });
-    });
-    root.querySelectorAll("[data-a2-input]").forEach(function (inp) {
-      var k = inp.getAttribute("data-a2-input");
-      inp.addEventListener("input", function () { if (/^\d+$/.test(inp.value) && setNum(k, inp.value, "type")) render(); });
-      inp.addEventListener("change", function () { setNum(k, inp.value, "type"); inp.value = String(st[k]); render(); signalNum(k); });
-    });
-    render();
-  }
-
-  /* ── Connector-szekció fülei (Tibor Figma C-terv 1260:8, 2026-11-02) ─────────────────────────────────────────
-   * JS nélkül mind a hét terület panelje egymás alatt látszik (crawler, LLM-bot); JS-sel a kártya egy panelt mutat,
-   * a fülek váltanak (kattintás, nyilak, Home/End). A statikus „n / 7” lapozó panelenként a markupban áll. */
-  function wireConnTabs() {
-    var root = document.querySelector("[data-gm-cx]");
-    if (!root) return;
-    var tabs = Array.prototype.slice.call(root.querySelectorAll("[role=tab][data-cx]"));
-    var panels = Array.prototype.slice.call(root.querySelectorAll("[data-cx-panel]"));
-    if (!tabs.length || tabs.length !== panels.length) return;
-    function show(key, focus) {
-      tabs.forEach(function (t) {
-        var on = t.getAttribute("data-cx") === key;
-        t.setAttribute("aria-selected", on ? "true" : "false");
-        t.tabIndex = on ? 0 : -1;
-        if (on && focus) t.focus();
-      });
-      panels.forEach(function (p) { p.hidden = p.getAttribute("data-cx-panel") !== key; });
-    }
-    root.setAttribute("data-cx-ready", "");
-    show(tabs[0].getAttribute("data-cx"));
-    // V5 mobil: a kerek nyílgomb a vízszintesen görgethető fülsort lapozza; a sor végén elrejtjük
-    var more = root.querySelector("[data-cx-more]"), bar = root.querySelector(".gm-cx__tabs");
-    if (more && bar) {
-      var sync = function () { more.classList.toggle("is-end", bar.scrollLeft + bar.clientWidth >= bar.scrollWidth - 4); };
-      more.addEventListener("click", function () { bar.scrollBy({ left: Math.round(bar.clientWidth * 0.7), behavior: "smooth" }); });
-      bar.addEventListener("scroll", sync, { passive: true });
-      window.addEventListener("resize", sync);
-      sync();
-    }
-    root.addEventListener("click", function (ev) {
-      var t = ev.target.closest("[role=tab][data-cx]");
-      if (t) show(t.getAttribute("data-cx"));
-    });
-    root.addEventListener("keydown", function (ev) {
-      var t = ev.target.closest("[role=tab][data-cx]");
-      if (!t) return;
-      var i = tabs.indexOf(t), n = tabs.length, j = null;
-      if (ev.key === "ArrowDown" || ev.key === "ArrowRight") j = (i + 1) % n;
-      else if (ev.key === "ArrowUp" || ev.key === "ArrowLeft") j = (i - 1 + n) % n;
-      else if (ev.key === "Home") j = 0;
-      else if (ev.key === "End") j = n - 1;
-      if (j === null) return;
-      ev.preventDefault();
-      show(tabs[j].getAttribute("data-cx"), true);
-    });
-  }
-
-  // Per-ágens SZEREP-SPECIFIKUS animáció + sebesség — minden szakember a saját
-  // munkáját idéző vizuált kapja (mind egyedi). A drawerek: js/dashboards.js.
-  // ⚠️ ÚJ specialista felvételekor IDE is kell egy [drawer, sebesség] sor (relevánssal),
-  //    különben a kártya a semleges fallbackra esik — a gépi kapu: tests/viz-coverage.mjs (test:all).
-  /* A kulcs a data.js `code` mezője (ASCII). A drawer-nevek a dashboards.js DRAW mapjéből. */
-  var VIZ = {
-    // 2026-11-01 (Tibor, Tudástár 2.0 névsor): PARCITAS (volt KOLTSEGOR), BREVIA (volt TIKTOK) + 9 új tag.
-    PARCITAS: ["gauge", 1.0], BREVIA: ["reticle", 1.0], IDENTITAS: ["swatch", 0.9], VALOR: ["score", 0.95], INCRESCO: ["diagnostics", 1.0],
-    ARGUSZ: ["inspect", 1.0], FAMA: ["timeline", 0.95], OVIDIUS: ["ingest", 1.0], ACCESSUS: ["funnel", 0.95], ETALON: ["audit", 1.0], PURITAS: ["typead", 1.0],
-    SHERLOCK: ["scan", 1.0],   "SUN-TZU": ["versus", 1.0], ATHENE: ["tree", 0.9],  PERPETUUM: ["loop", 1.0],
-    MIDASZ: ["wireframe", 1.0], ROBINSON: ["build", 1.0],
-    KEPLER: ["funnel", 1.0], CYRANO: ["typead", 1.1], LEONARDO: ["swatch", 1.0], VECTOR: ["reflow", 1.0], APOLLON: ["gauge", 0.95], AURORA: ["reticle", 1.0],
-    HERMESZ: ["mailseq", 1.0],
-    FIGARO: ["network", 1.0],
-    ATLASZ: ["orchestrate", 0.9],
-    MATISSE: ["artboards", 1.0], NEXUS: ["code", 1.1], SENTRY: ["inspect", 1.0],
-    LUMIERE: ["filmstrip", 1.1], SEHEREZADE: ["script", 1.0], GUTENBERG: ["render", 1.0], KRONOSZ: ["timeline", 1.0],
-    VERITAS: ["audit", 0.9], KOLUMBUSZ: ["keywords", 1.0], PARETO: ["score", 0.95], MERIDIAN: ["diagnostics", 1.0], ARTEMISZ: ["mappin", 1.0]
-  };
-  function vizOf(code, fb) { return (VIZ[code] && VIZ[code][0]) || fb; }
-  function speedOf(code) { return (VIZ[code] && VIZ[code][1]) || 1; }
-
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function fmtNum(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
-
-  /* ---- „Egy hétköznapi reggel" — animált, méretstabil munkanapló ---- */
-  var MORNING_FEED = [
-    { time: "07:12", agent: "SUN-TZU", hu: "Átnézett 4 versenytársat és 38 futó hirdetést. Megvan, mi működik.", en: "Reviewed 4 competitors and 38 live ads. You can see what is working.", chipHu: "Kész ✓", chipEn: "Done ✓" },
-    { time: "07:26", agent: "AURORA", hu: "Leállított 3 hirdetést, amely 94 000 Ft-ot költött vásárlás nélkül.", en: "Paused 3 ads that spent 94,000 Ft without producing a purchase.", chipHu: "Éles ✓", chipEn: "Applied ✓" },
-    { time: "07:41", agent: "CYRANO", hu: "9 hirdetésszöveg elkészült három különböző megközelítéssel.", en: "9 ad-copy variants are ready across three different approaches.", chipHu: "Átnézésre vár", chipEn: "Ready to review", wait: true },
-    { time: "07:55", agent: "HERMESZ", hu: "A háromrészes kosárelhagyó levélsorozat időzítésre kész.", en: "The three-part abandoned-cart email sequence is ready to schedule.", chipHu: "Jóváhagyásra vár", chipEn: "Awaiting approval", wait: true },
-    { time: "08:08", agent: "INCRESCO", hu: "A heti riport megmutatja, melyik csatorna hozta a bevétel 71%-át.", en: "The weekly report shows which channel produced 71% of revenue.", chipHu: "Kész ✓", chipEn: "Done ✓" }
-  ];
-
-  function feedAgentName(code) {
-    for (var i = 0; i < AGENTS.length; i++) if (AGENTS[i].code === code) return AGENTS[i].name;
-    return code === "SUN-TZU" ? "SUN TZU" : code;
-  }
-
-  function wireMorningFeed() {
-    var host = document.querySelector("[data-gm-feed]");
-    if (!host || !MORNING_FEED.length) return;
-    var list = host.querySelector("[data-gm-feed-list]");
-    var count = host.querySelector("[data-gm-feed-count]");
-    var bar = host.querySelector("[data-gm-feed-progress]");
-    if (!list) return;
-
-    list.innerHTML = MORNING_FEED.map(function (row, i) {
-      return '<li class="gm-feed__row' + (i === 0 ? " is-on" : "") + '" data-i="' + i + '">' +
-        '<time datetime="' + esc(row.time) + '">' + esc(row.time) + '</time>' +
-        '<img src="' + AV + esc(row.agent) + '.webp" width="34" height="34" alt="' + esc(feedAgentName(row.agent)) + '" loading="eager" decoding="async">' +
-        '<span><b>' + esc(feedAgentName(row.agent)) + '</b><small>' + esc(EN ? row.en : row.hu) + '</small></span>' +
-        '<i class="' + (row.wait ? "is-waiting" : "") + '">' + esc(EN ? row.chipEn : row.chipHu) + '</i></li>';
-    }).join("");
-
-    var items = list.querySelectorAll(".gm-feed__row");
-    var shown = 1, timer = null;
-    var windowSize = Math.max(1, Number(host.getAttribute("data-gm-feed-window")) || 3);
-
-    function sizeWindow() {
-      var width = list.getBoundingClientRect().width;
-      if (!width) return;
-      var max = 0;
-      for (var i = 0; i < items.length; i++) {
-        var item = items[i];
-        var old = { display: item.style.display, position: item.style.position, visibility: item.style.visibility, width: item.style.width, blockSize: item.style.blockSize };
-        item.style.display = "grid";
-        item.style.position = "absolute";
-        item.style.visibility = "hidden";
-        item.style.width = width + "px";
-        item.style.blockSize = "auto";
-        max = Math.max(max, item.getBoundingClientRect().height);
-        item.style.display = old.display;
-        item.style.position = old.position;
-        item.style.visibility = old.visibility;
-        item.style.width = old.width;
-        item.style.blockSize = old.blockSize;
-      }
-      var gap = parseFloat(getComputedStyle(list).rowGap) || 0;
-      max = Math.ceil(max);
-      list.style.setProperty("--gm-feed-row-h", max + "px");
-      list.style.setProperty("--gm-feed-window-h", Math.ceil(max * windowSize + gap * (windowSize - 1)) + "px");
-    }
-
-    function render() {
-      var from = Math.max(0, shown - windowSize);
-      for (var i = 0; i < items.length; i++) {
-        var on = i < shown && i >= from;
-        items[i].classList.toggle("is-on", on);
-        items[i].style.display = on ? "" : "none";
-      }
-      if (count) count.textContent = shown + " / " + MORNING_FEED.length;
-      if (bar) bar.style.width = Math.round((shown / MORNING_FEED.length) * 100) + "%";
-      host.setAttribute("data-gm-feed-shown", String(shown));
-    }
-
-    function tick() { shown = shown >= MORNING_FEED.length ? 1 : shown + 1; render(); }
-    function start() {
-      sizeWindow();
-      render();
-      if (REDUCE) { shown = MORNING_FEED.length; render(); return; }
-      if (timer) clearInterval(timer);
-      timer = setInterval(function () { if (!document.hidden) tick(); }, 2100);
-    }
-
-    host.addEventListener("gm-feed-tick", tick);
-    var resizeTimer = null;
-    window.addEventListener("resize", function () {
-      if (resizeTimer) clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { sizeWindow(); render(); }, 120);
-    });
-    sizeWindow();
-    render();
-
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) { if (entry.isIntersecting) { start(); io.disconnect(); } });
-      }, { threshold: 0.25 });
-      io.observe(host);
-    } else {
-      start();
-    }
-  }
-
-  /* ---- Count-up ---- */
-  function countUp(el, target, suffix) {
-    if (REDUCE || !isFinite(target) || target <= 0) { el.textContent = fmtNum(target) + (suffix || ""); return; }
-    var dur = 1100, start = null;
-    function step(ts) {
-      if (start === null) start = ts;
-      var p = Math.min((ts - start) / dur, 1), e = 1 - Math.pow(1 - p, 3);
-      el.textContent = fmtNum(Math.round(target * e)) + (suffix || "");
-      if (p < 1) requestAnimationFrame(step);
-    }
-    requestAnimationFrame(step);
-  }
-  function wireProofbar() {
-    /* 2026-11-03 (Tibor): a tény-doboz számai „pörögjenek fel”, amikor a doboz látszik. Egy figyelő a sorra
-       (60 % látszik), a számok egymás után indulnak (120 ms), 1,6 s alatt, lassuló végével. A HTML-ben a végső
-       érték áll (crawler, JS nélkül), az animáció csak a megjelenéskor nulláz; ezres tagolás nélkül, ahogy a
-       végső szöveg („4400+”), így a szélesség nem ugrik. */
-    var row = document.querySelector(".gm-proofbar__row") || document.querySelector(".gm-proofbar");
-    if (!row) return;
-    var items = [];
-    row.querySelectorAll(".gm-proofbar__item strong").forEach(function (el) {
-      var raw = el.textContent, m = raw.match(/^(\D*)(\d[\d\s]*)(.*)$/); if (!m) return;
-      items.push({ el: el, raw: raw, pre: m[1], suf: m[3], target: parseInt(m[2].replace(/\s/g, ""), 10) });
-    });
-    if (!items.length || REDUCE || !("IntersectionObserver" in window)) return;
-    function run() {
-      items.forEach(function (it, i) {
-        var t0 = null, dur = 1600, delay = i * 120;
-        it.el.textContent = it.pre + "0" + it.suf;
-        function st(ts) {
-          if (t0 === null) t0 = ts + delay;
-          var p = Math.max(0, Math.min((ts - t0) / dur, 1)), e = 1 - Math.pow(1 - p, 4);
-          it.el.textContent = p < 1 ? it.pre + Math.round(it.target * e) + it.suf : it.raw;
-          if (p < 1) requestAnimationFrame(st);
-        }
-        requestAnimationFrame(st);
-      });
-    }
-    var io = new IntersectionObserver(function (es) {
-      if (es.some(function (en) { return en.isIntersecting; })) { run(); io.disconnect(); }
-    }, { threshold: 0.6 });
-    io.observe(row);
-  }
-
-  /* ---- Mission Control kártyák ---- */
-  function renderAgents() {
-    var host = document.getElementById("gm-mc-grid"); if (!host) return;
-    var html = "";
-    AGENTS.forEach(function (a, i) {
-      var soon = a.status === "soon";
-      // A magyar oldalon a státusz-badge is magyarul szól — a látogató magyar,
-      // a „NOMINAL"/„STANDBY" neki üres zaj. Az angol oldalon marad az eredeti.
-      var statusCls = soon ? "soon" : "live", statusTxt = soon ? tr("HAMAROSAN", "STANDBY") : tr("AKTÍV", "NOMINAL");
-      var role = EN ? a.roleEn : a.role, task = EN ? a.currentTaskEn : a.currentTask;
-      var label = a.name || a.code;   // megjelenítendő (ékezetes) név; a.code marad az ASCII fájl-/adatkulcs
-      if (V5) {
-        // V5 portrékártya (Figma 1387:1563): 208 px-es kép halványkék alapon, alatta név és szerep;
-        // számsor, diagram és státusz nélkül, a kiemelés hoverre jön (v5.css).
-        html += '<button type="button" class="gm-agent gm-agent--v5' + (soon ? " is-soon" : "") + '" data-code="' + esc(a.code) + '" data-cat="' + esc((a.cats || [a.cat]).join("|")) + '">';
-        html += '<span class="gm-agent__av"><img src="' + esc(AV + "lg/" + a.code + ".webp") + '" alt="' + esc(label + " – " + role) + '" loading="lazy" decoding="async" width="416" height="416"></span>';
-        html += '<span class="gm-agent__code">' + esc(label) + '</span>';
-        html += '<span class="gm-agent__role">' + esc(role) + '</span>';
-        html += '</button>';
-        return;
-      }
-      html += '<button type="button" class="gm-agent' + (soon ? " is-soon" : "") + '" data-code="' + esc(a.code) + '" data-cat="' + esc((a.cats || [a.cat]).join("|")) + '" style="--c:' + esc(a.color) + '">';
-      html += '<span class="gm-agent__top">';
-      html += '<span class="gm-agent__av"><img src="' + esc(a.avatar || AV + a.code + '.webp') + '" alt="' + esc(label + " – " + role) + '" loading="lazy" width="60" height="60"></span>';
-      html += '<span class="gm-agent__meta"><span class="gm-agent__code">' + esc(label) + ' <span class="gm-status gm-status--' + statusCls + '">' + statusTxt + '</span></span>';
-      html += '<span class="gm-agent__role">' + esc(role) + '</span></span>';
-      html += '</span>';
-      html += '<canvas class="gm-agent__viz" data-viz="' + esc(vizOf(a.code, a.vizType)) + '" aria-hidden="true"></canvas>';
-      html += '<span class="gm-agent__task"><span class="gm-caret">▸</span><span>' + esc(task) + '</span></span>';
-      html += '<span class="gm-agent__metrics">';
-      (a.metrics || []).slice(0, 2).forEach(function (mt) {
-        html += '<span class="gm-agent__metric"><b data-target="' + mt.target + '" data-suffix="' + esc(mt.suffix || "") + '">0</b><span>' + esc(EN ? (mt.labelEn || mt.label) : mt.label) + '</span></span>';
-      });
-      html += '</span>';
-      html += '<span class="gm-agent__open">SPEC ▸</span>';
-      html += '</button>';
-    });
-    host.innerHTML = html;
-
-    // viz mount + metric count-up (lazy, amikor látszik)
-    host.querySelectorAll(".gm-agent").forEach(function (card, i) {
-      var cv = card.querySelector(".gm-agent__viz");
-      var a = AGENTS[i];
-      if (cv && window.GM_Dashboards) window.GM_Dashboards.mount(cv, cv.getAttribute("data-viz"), a.color, i, speedOf(a.code));
-    });
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (es) {
-        es.forEach(function (en) {
-          if (!en.isIntersecting) return;
-          en.target.querySelectorAll("b[data-target]").forEach(function (b) {
-            countUp(b, parseInt(b.getAttribute("data-target"), 10), b.getAttribute("data-suffix"));
-          });
-          io.unobserve(en.target);
-        });
-      }, { threshold: 0.4 });
-      host.querySelectorAll(".gm-agent").forEach(function (c) { io.observe(c); });
-    }
-
-    host.querySelectorAll(".gm-agent").forEach(function (card) {
-      card.addEventListener("click", function () { openModal(card.getAttribute("data-code")); });
-    });
-  }
-
-  /* ---- A munkaköri blokk szakember-kártyái ----
-     Ugyanazt az adatlapot nyitják, mint a teljes csapatrács. A data-code-ot az
-     avatar kanonikus ASCII fájlnevéből képezzük, így a látható ékezetes név és
-     az AGENTS adatkulcsa nem tud szétcsúszni. */
-  function wireRoleReliefPeople() {
-    document.querySelectorAll("#munkakorok .gm-relief-person").forEach(function (card) {
-      var img = card.querySelector("img");
-      var code = img ? (img.getAttribute("src") || "").split("/").pop().replace(/\.webp$/i, "") : "";
-      if (!code || !AGENTS.some(function (agent) { return agent.code === code; })) return;
-      var label = card.querySelector("b");
-      card.setAttribute("data-code", code);
-      card.setAttribute("role", "button");
-      card.setAttribute("tabindex", "0");
-      card.setAttribute("aria-haspopup", "dialog");
-      card.setAttribute("aria-label", (label ? label.textContent : code) + " csapattag részleteinek megnyitása");
-      card.addEventListener("click", function () { openModal(code); });
-      card.addEventListener("keydown", function (event) {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        openModal(code);
       });
     });
   }
 
-  /* ---- Filter chipek (Flip) ---- */
-  function wireFilters() {
-    var chips = document.querySelectorAll(".gm-chip"); if (!chips.length) return;
-    var cards = Array.prototype.slice.call(document.querySelectorAll(".gm-agent"));
-    chips.forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        chips.forEach(function (c) { c.classList.remove("is-active"); });
-        chip.classList.add("is-active");
-        var cat = chip.getAttribute("data-cat");
-        var state = (Flip && !REDUCE) ? Flip.getState(cards) : null;
-        cards.forEach(function (c) {
-          var show = cat === "all" || c.getAttribute("data-cat").split("|").indexOf(cat) !== -1;
-          c.style.display = show ? "" : "none";
-        });
-        if (state) Flip.from(state, { duration: 0.5, ease: "power2.out", scale: true, absolute: true, onEnter: function (els) { return gsap.fromTo(els, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.4 }); }, onLeave: function (els) { return gsap.to(els, { opacity: 0, scale: 0.8, duration: 0.3 }); } });
-      });
-    });
-  }
-
-  /* ---- Spec-sheet modal ---- */
-  var modal = document.getElementById("gm-modal");
-  var lastFocus = null;
-  var specialistOpens = 0;
-  function openModal(code) {
-    lastFocus = document.activeElement;
-    var a = AGENTS.filter(function (x) { return x.code === code; })[0]; if (!a || !modal) return;
-    // MIÉRT MÉRJÜK: a csapatrács a landoló legtöbbet nyitogatott felülete, és a
-    // termékfejlesztésnek is ez a legjobb inputja — melyik szakember érdekli
-    // ténylegesen a vevőt a vásárlás ELŐTT. Ma erről nulla adatunk van.
-    // Metára CSAK az ELSŐ nyitás megy látogatónként: a kártyákat sorban szokás
-    // végignézni, tehát a 6. megnyitás már nem új szándék, csak böngészés.
-    specialistOpens += 1;
-    signal("gm_specialist_open", {
-      specialist_code: a.code, specialist_name: a.name || a.code, specialist_open_order: specialistOpens
-    }, {
-      meta: specialistOpens === 1 ? "SpecialistOpen" : null,
-      clarityKey: "specialist_open", clarityValue: a.code
-    });
-    var panel = modal.querySelector(".gm-modal__panel");
-    panel.style.setProperty("--c", a.color);
-    modal.querySelector(".gm-modal__av img").src = a.avatar || AV + a.code + ".webp";
-    var role = EN ? a.roleEn : a.role;
-    modal.querySelector(".gm-modal__title h3").textContent = a.name || a.code;
-    modal.querySelector(".gm-modal__title p").textContent = role;
-    modal.querySelector(".gm-modal__benefit").textContent = EN ? a.benefitEn : a.benefit;
-    var prof = EN ? a.profileEn : a.profile;
-    var helpUl = modal.querySelector(".gm-modal__help");
-    if (prof && helpUl) {
-      // Szakember-adatlap: „Miben segít?" + „Milyen tudás van mögötte?" (data.js GM_PROFILE)
-      var li = function (arr) { return arr.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join(""); };
-      helpUl.innerHTML = li(prof.help || []);
-      var basis = prof.experts
-        ? "<strong>" + prof.experts + " szakértő " + esc(prof.sources) + "</strong> táplálkozik, olyan témákban, mint:"
-        : esc(prof.basis) + tr(", olyan témákban, mint:", ", covering:");
-      modal.querySelector(".gm-modal__basis").innerHTML = basis;
-      modal.querySelector(".gm-modal__topics").innerHTML = li(prof.topics || []);
-    } else {
-      // Tartalék (EN oldal / profil nélküli tag): a korábbi spec-lap, ha a markupban van.
-      var specEl = modal.querySelector(".gm-spec");
-      if (specEl) {
-        var soon = a.status === "soon";
-        var spec = (EN ? a.specEn : a.spec) || {};
-        var rows = "";
-        rows += '<dt>' + tr("Státusz", "Status") + '</dt><dd class="is-accent">' + (soon ? tr("HAMAROSAN", "STANDBY · soon") : tr("AKTÍV", "NOMINAL · active")) + '</dd>';
-        rows += '<dt>' + tr("Aktuális feladat", "Current task") + '</dt><dd>' + esc(EN ? a.currentTaskEn : a.currentTask) + '</dd>';
-        rows += '<dt>' + tr("Folyamat", "Pipeline") + '</dt><dd>' + esc(spec.pipeline || "–") + '</dd>';
-        rows += '<dt>' + tr("Ütem", "Cadence") + '</dt><dd>' + esc(spec.cadence || "–") + '</dd>';
-        rows += '<dt>' + tr("Ütemező", "Scheduler") + '</dt><dd>' + esc(spec.scheduler || "–") + '</dd>';
-        specEl.innerHTML = rows;
-      }
-    }
-
-    var proofWrap = modal.querySelector(".gm-modal__proofzone");
-    if (prof && !a.proof) {
-      proofWrap.innerHTML = "";
-    } else if (a.proof) {
-      proofWrap.innerHTML = '<div class="gm-modal__prooflabel">' + tr("Így néz ki, amit kapsz", "Here's what you get") + '</div>' + proofMarkup(a);
-    } else {
-      proofWrap.innerHTML = '<div class="gm-modal__prooflabel">' + tr("Mit csinál a gyakorlatban", "What it does in practice") + '</div><div class="gm-modal__placeholder">' + esc(role.charAt(0).toUpperCase() + role.slice(1)) + tr(" – éles mintát a képzésben kapsz.", " – you get a live sample in the course.") + '</div>';
-    }
-    modal.classList.add("is-open");
-    document.body.style.overflow = "hidden";
-    if (gsap && !REDUCE) gsap.fromTo(panel, { y: 30, opacity: 0, scale: 0.97 }, { y: 0, opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" });
-    modal.querySelector(".gm-modal__close").focus();
-  }
-  // A minta típusa a kiterjesztésből jön: .mp4 → loopoló videó (plakáttal), .html → a
-  // munkaállomás animált demója (önskálázó iframe), minden más → kép (2026-10-05).
-  function proofMarkup(a) {
-    var src = a.proof, alt = esc(a.code + (EN ? " sample output" : " minta-kimenet"));
-    if (/\.mp4$/.test(src)) {
-      var poster = src.replace(/\.mp4$/, "-poster.webp");
-      return '<video class="gm-modal__proof gm-modal__proof--video" src="' + esc(src) + '" poster="' + esc(poster) + '"' + (REDUCE ? " controls" : " autoplay") + ' muted loop playsinline preload="metadata" aria-label="' + alt + '"></video>';
-    }
-    if (/\.html$/.test(src)) {
-      return '<div class="gm-modal__proof gm-modal__proof--demo" style="aspect-ratio:' + esc(a.proofRatio || "1070 / 720") + '"><iframe src="' + esc(src) + '" title="' + alt + '" loading="lazy" scrolling="no"></iframe></div>';
-    }
-    return '<img class="gm-modal__proof" src="' + esc(src) + '" alt="' + alt + '" loading="lazy">';
-  }
-  function closeModal() {
-    if (!modal) return;
-    modal.classList.remove("is-open"); document.body.style.overflow = "";
-    // a videó / demó ne fusson tovább a háttérben
-    var pz = modal.querySelector(".gm-modal__proofzone"); if (pz) pz.innerHTML = "";
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
-  }
-  if (modal) {
-    modal.querySelector(".gm-modal__close").addEventListener("click", closeModal);
-    modal.querySelector(".gm-modal__backdrop").addEventListener("click", closeModal);
-    // belső linkre kattintva (CTA) zárjon, hogy a horgony-görgetés látszódjon
-    modal.querySelectorAll(".gm-modal__cta a").forEach(function (a) { a.addEventListener("click", closeModal); });
-    document.addEventListener("keydown", function (e) {
-      if (!modal.classList.contains("is-open")) return;
-      if (e.key === "Escape") { closeModal(); return; }
-      if (e.key === "Tab") { // egyszerű fókusz-csapda
-        var f = modal.querySelectorAll('a[href], button:not([disabled])');
-        if (!f.length) return;
-        var first = f[0], last = f[f.length - 1];
-        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    });
-  }
-
-  /* ---- GSAP scroll-animációk ---- */
-  // Reveal-effekt ELTÁVOLÍTVA (lassúnak érződött): a blokkok azonnal láthatóak.
-  // Az .is-in-t mégis hozzáadjuk, mert a .gm-dash__bars (riport-oszlopok) CSS-e arra épül.
-  // 2026-08-05: ez KIVÁLT a gsap-ágból — nem függhet egy lustán töltődő vendor-fájltól,
-  // különben a riport-oszlopok addig összecsuklott állapotban állnának.
-  function applyRevealState() {
-    document.querySelectorAll(".gm-reveal").forEach(function (el) { el.classList.add("is-in"); });
-  }
-
-  function wireScrollAnims() {
-    if (!gsap || !ST || REDUCE) return;
-    gsap.registerPlugin(ST, Flip);
-    document.documentElement.classList.add("gm-anim-ready");
-
-    // hero copy parallax + 3D scroll-átadás
-    var hero = document.getElementById("hero");
-    if (hero) {
-      gsap.to(".gm-hero__copy", { yPercent: -18, opacity: 0.2, ease: "none",
-        scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: true } });
-      ST.create({ trigger: hero, start: "top top", end: "bottom top", scrub: true,
-        onUpdate: function (self) { if (window.__gmHero) window.__gmHero.setScroll(self.progress); } });
-    }
-
-    // orchestration lépések — pin/scrub effekt ELTÁVOLÍTVA (folytonos, hagyományos görgetés).
-    // A lépések alapból teljesen láthatóak (index.html: nincs rajtuk opacity:.25).
-  }
-
-  /* ---- Sticky header + mobil CTA ---- */
-  function wireScrollState() {
-    var header = document.getElementById("gm-header"), sticky = document.getElementById("gm-sticky-cta"),
-        hero = document.getElementById("hero"), pricing = document.getElementById("arazas"),
-        finalCta = document.getElementById("csatlakozas");
-    function onScroll() {
-      var y = window.pageYOffset || 0;
-      if (header) header.classList.toggle("is-stuck", y > 24);
-      if (sticky && hero) {
-        var pastHero = y > hero.offsetTop + hero.offsetHeight - 160;
-        var atPricing = pricing && pricing.getBoundingClientRect().top < window.innerHeight * 0.9 && pricing.getBoundingClientRect().bottom > 0;
-        // a záró CTA-blokknál és az alatta lévő láblécnél se duplázzon / takarjon (2026-10-05)
-        var atFinal = finalCta && finalCta.getBoundingClientRect().top < window.innerHeight * 0.9;
-        sticky.classList.toggle("is-visible", pastHero && !atPricing && !atFinal);
-      }
-    }
-    window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
-  }
-  function wireSmoothScroll() {
-    document.querySelectorAll('.gm-lp a[href^="#"]').forEach(function (a) {
-      a.addEventListener("click", function (ev) {
-        var id = a.getAttribute("href"); if (id.length < 2) return;
-        var t = document.querySelector(id); if (!t) return;
-        ev.preventDefault(); t.scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "start" }); history.replaceState(null, "", id);
-        // A görgetés közben betöltődő (lusta) tartalom eltolhatja a célt — a végén egyszer utánaigazítunk.
-        var settle = function () {
-          window.removeEventListener("scrollend", settle);
-          var off = t.getBoundingClientRect().top - (parseFloat(getComputedStyle(t).scrollMarginTop) || 0);
-          if (Math.abs(off) > 4) t.scrollIntoView({ behavior: "auto", block: "start" });
-        };
-        if ("onscrollend" in window) window.addEventListener("scrollend", settle); else setTimeout(settle, 900);
-      });
-    });
-  }
-  /* ---- Viselkedés-jelzés: GA4 + Meta + Clarity + dataLayer ----
-   * KÖZÖS jelzőfüggvény a nem-konverziós eseményekhez. Négy csatorna, mindegyik
-   * más munkára — és szándékosan NEM mind a négyre megy minden jel:
-   *
-   * · **dataLayer** — mindig. Ez a nyers csatorna: a GTM-ből bárhova
-   *   továbbköthető később anélkül, hogy a landolóhoz hozzá kellene nyúlni.
-   * · **GA4** (`gtag('event', …)` `send_to`-val) — mindig. Egyedi esemény, NEM
-   *   kulcsesemény: az elemzés helye, de a konverziós riportot nem hígítja.
-   *   Az Ads-optimalizálásba sem szól bele, mert `conversion`-t nem küldünk.
-   * · **Meta Pixel** (`trackCustom`) — CSAK a hirdetési szempontból értékes,
-   *   ALACSONY darabszámú jelekre (`meta` mező). Ez a szűrés nem óvatosság,
-   *   hanem üzemtan: a szekció-nézettség látogatónként ~12-szer sülne el, és
-   *   egy ilyen mennyiségű egyedi esemény a Meta-oldalon zaj, nem célközönség.
-   *   Amit átadunk, abból viszont VALÓDI remarketing-közönség épül: „megnyitotta
-   *   az árazási kifogást, de nem vásárolt".
-   * · **Clarity-címke** — a FELVÉTELT teszi szűrhetővé: „mutasd azokat, akik a
-   *   »költhet a pénzemből« kérdést nyitották meg". Ebből kiderül, mi állította
-   *   meg őket; a puszta darabszámból nem.
-   *
-   * Nem lassíthat: nincs új script-betöltés, nincs `scroll`-figyelő, minden
-   * listener passzív vagy IntersectionObserver, és egyik hívásra sem VÁRUNK —
-   * ha egy címke nincs betöltve, a jel némán kimarad (`typeof` őr + try/catch).
-   */
   function signal(event, data, opt) {
     if (window.gmCountHuEvent) window.gmCountHuEvent(event);
     opt = opt || {};
@@ -1675,147 +824,8 @@
       } catch (e) {}
     }
   }
-
-
-  /* ── Menedzselt szint: érdeklődés-űrlap ────────────────────────────────────
-   *
-   * Az űrlap JS NÉLKÜL is működik: sima POST a végpontra, ami 302-vel viszi
-   * tovább a látogatót. A JS csak annyit tesz hozzá, hogy a lap nem ugrik el —
-   * a visszajelzés az űrlap HELYÉN jelenik meg —, és hogy mérünk.
-   *
-   * FAIL-OPEN a vevő felé: ha a fetch elhasal (hálózat, CORS, bármi), NEM
-   * nyelünk el semmit — engedjük a natív beküldést, hogy a vevő útja akkor is
-   * végigmenjen, ha a mi rétegünk hibázik.
-   */
-  function wireManagedForm() {
-    // A szekció LÁTHATÓSÁGA, nem a DOM-beli léte: a lap alján ülő blokkot a
-    // látogatók nagy része sosem éri el, és ezt tudni kell a konverzió mellé.
-    // (2026-10-02: az űrlap helyén konzultáció-foglalás áll, ezért a láthatóság-mérés
-    // az űrlap-ellenőrzés ELŐTT fut — különben űrlap nélkül elveszne.)
-    var section = document.getElementById("managed");
-    if (section && "IntersectionObserver" in window) {
-      var seen = false;
-      var io2 = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) {
-          if (!e.isIntersecting || seen) return;
-          seen = true;
-          io2.disconnect();
-          signal("gm_managed_view", { section: "managed" }, { meta: "ManagedTierViewed" });
-        });
-      }, { threshold: 0.35 });
-      io2.observe(section);
-    }
-
-    var form = document.getElementById("gm-managed-form");
-    if (!form) return;
-    var err = document.getElementById("gm-managed-err");
-    var started = false;
-
-    form.addEventListener("input", function () {
-      if (started) return;
-      started = true;
-      signal("gm_managed_start", { form: "managed-interest" }, {});
-    });
-
-    form.addEventListener("submit", function (ev) {
-      if (!form.reportValidity()) { ev.preventDefault(); return; }
-      ev.preventDefault();
-      var btn = form.querySelector("button[type=submit]");
-      if (btn) { btn.disabled = true; }
-      if (err) { err.hidden = true; }
-
-      fetch(form.getAttribute("action"), {
-        method: "POST",
-        body: new FormData(form),
-        headers: { "Accept": "application/json", "X-Requested-With": "fetch" },
-        credentials: "same-origin"
-      }).then(function (r) {
-        return r.json().catch(function () { return { ok: r.ok }; });
-      }).then(function (data) {
-        if (!data || !data.ok) throw new Error((data && data.error) || "failed");
-        signal("gm_managed_submit", { form: "managed-interest" }, { meta: "Lead" });
-        var done = document.createElement("div");
-        done.className = "gm-form__done";
-        done.setAttribute("role", "status");
-        var h = document.createElement("h3");
-        h.textContent = form.dataset.doneTitle || "Köszönjük – megkaptuk.";
-        var pEl = document.createElement("p");
-        pEl.textContent = form.dataset.doneText || "";
-        done.appendChild(h);
-        done.appendChild(pEl);
-        if (data.booking_url) {
-          var a = document.createElement("a");
-          a.className = "gm-btn gm-btn--gold";
-          a.href = data.booking_url;
-          a.target = "_blank";
-          a.rel = "noopener";
-          a.setAttribute("data-gm-cta", "managed-booking");
-          a.textContent = form.dataset.doneCta || "Időpontot foglalok";
-          done.appendChild(a);
-        }
-        form.parentNode.replaceChild(done, form);
-      }).catch(function () {
-        // A mi hibánk nem a vevő hibája: visszaadjuk a gombot, és kimondjuk,
-        // mi történt — nem hagyjuk néma, letiltott gombbal állni.
-        if (btn) { btn.disabled = false; }
-        if (err) {
-          err.textContent = form.dataset.errText || "Nem sikerült elküldeni. Kérlek, próbáld újra.";
-          err.hidden = false;
-        }
-      });
-    });
-  }
-
-  function wireFaq() {
-    var items = document.querySelectorAll(".gm-faq__item");
-    var opened = 0;
-    items.forEach(function (item) {
-      item.addEventListener("toggle", function () {
-        if (!item.open) return;
-        items.forEach(function (o) { if (o !== item) o.open = false; });
-        // MIÉRT MÉRJÜK: a GYIK a fizetés előtti utolsó kifogás-felület, és eddig
-        // NÉMA volt — nem tudtuk, melyik kérdés állítja meg a vevőt, tehát a
-        // következő copy-kör találgatásból dolgozott volna. A `faq_id` STABIL
-        // azonosító (content/faq.*.json), nem a kérdés szövege: egy fogalmazási
-        // javítás nem esik szét a riportban két külön sorra.
-        opened += 1;
-        var q = item.querySelector("summary");
-        var id = item.getAttribute("data-faq-id") || "?";
-        // Metára IS megy: egy megnyitott GYIK-tétel kimondott kifogás, tehát a
-        // legpontosabb remarketing-jelünk a vásárlás előtti pillanatból — az
-        // „árazást nézte" közönségre más hirdetés való, mint a „biztonságot".
-        signal("gm_faq_open", {
-          faq_id: id,
-          faq_category: item.getAttribute("data-faq-cat") || null,
-          faq_question: q ? (q.textContent || "").trim() : null,
-          faq_open_order: opened
-        }, { meta: "FAQOpen", clarityKey: "faq_open", clarityValue: id });
-      });
-    });
-  }
-
-  /* ---- Szekció-láthatóság: meddig jutott el a látogató ----
-   * Ez váltja ki a klasszikus 25/50/75/100%-os görgetés-mérést, és többet mond
-   * nála: a százalék az oldal HOSSZÁTÓL függ (egy szekció betoldásától
-   * elcsúszik minden korábbi adat), a szekció-azonosító viszont ugyanaz marad.
-   * Így megválaszolható a landoló legfontosabb kérdése: hányan érnek el
-   * egyáltalán az árazásig — és melyik szekció előtt fordulnak vissza.
-   *
-   * Egy megfigyelő, szekciónként EGY jel, találat után azonnal `unobserve`:
-   * a fő szálon mérhetetlen a költsége.
-   *
-   * ☠️ MIÉRT SÁV (`rootMargin`) ÉS NEM KÜSZÖB (`threshold`) — mérve, nem elméletben.
-   * Az első változat `threshold: 0.35`-tel indult, ami egy rövid szekción helyes.
-   * Csakhogy az `IntersectionRatio` a CÉLELEM területéhez viszonyít, a landoló
-   * szekciói pedig sokszorosan magasabbak a képernyőnél: `use-casek` 11 351 px,
-   * `gyik` 6 606 px, `arazas` 4 958 px. Egy 800 px-es ablakban az `arazas` 35%-a
-   * 1 735 px — SOHA nem fér bele, tehát a jel sosem sült volna el. Pont a
-   * legfontosabb szekciókról maradtunk volna némák, miközben a rövid `hero`-ra
-   * működik: a mérés „félig jó" lett volna, ami rosszabb a nyilvánvalóan rossznál.
-   * A sávos megoldás magasság-független: a szekció akkor számít megnézettnek, ha
-   * belelóg a képernyő középső 50%-ába. */
   function wireSectionViews() {
-    var secs = document.querySelectorAll("section[id]");
+    var secs = document.querySelectorAll("section");
     if (!secs.length || !("IntersectionObserver" in window)) return;
     var seen = 0;
     var io = new IntersectionObserver(function (entries) {
@@ -1823,7 +833,7 @@
         if (!e.isIntersecting) return;
         io.unobserve(e.target);
         seen += 1;
-        signal("gm_section_view", { section_id: e.target.id, section_order: seen });
+        signal("gm_section_view", { landing_page_id: window.gmV5Page(location.pathname), section_id: e.target.id || "section_" + (Array.prototype.indexOf.call(secs,e.target)+1), section_order: seen });
         // Metára CSAK az árazás megy, és látogatónként egyszer: ez az egyetlen
         // szekció, ami önmagában szándékot jelent. „Eljutott az árazásig, de nem
         // vásárolt" — ebből épül a legerősebb remarketing-közönségünk. A többi
@@ -1841,97 +851,6 @@
     }, { rootMargin: "-25% 0px -25% 0px", threshold: 0 });
     secs.forEach(function (s) { io.observe(s); });
   }
-
-  /* ---- Főmenü (fejléc, 17/#4558, Károly 2026-12-07) ----
-   * A nyitás/zárás NATÍV (Popover API): JS nélkül is teljes, Esc-re és kívülre kattintásra
-   * zár, a felső rétegben ül. Itt csak három dolog kerül rá:
-   *  · `aria-expanded` a gombon (a popover ezt nem tükrözi magától);
-   *  · tartalék a Popover API nélküli böngészőre (osztály-kapcsoló, ugyanazzal a viselkedéssel);
-   *  · az aktív szekció jelölése (`aria-current`) IntersectionObserverrel, görgetés-figyelő nélkül.
-   * Mérés: minden menüpont `gm_nav_click` (a régi menü eseményneve maradt), `nav_place` = header
-   * (kiírt sor) | menu (nyitott mobilpanel) | footer. Az „Árak” pont a Meta próba-jelet
-   * (`gm_trial_pricing_click`) is viszi. A „Konzultáció” menüpont is `gm_nav_click`, a foglaló
-   * megnyitását pedig a `wireConsult` méri (`gm_consult_open`). */
-  function wireHeaderNav() {
-    var nav = document.getElementById("gm-nav");
-    if (!nav) return;
-    var panel = document.getElementById("gm-nav-panel");
-    var btn = nav.querySelector(".gm-nav__toggle");
-    var native = !!(panel && typeof panel.showPopover === "function");
-    var desktop = window.matchMedia("(min-width: 1024px)");
-    function isOpen() { return native ? panel.matches(":popover-open") : panel.classList.contains("is-open"); }
-    function close() {
-      if (!isOpen()) return;
-      if (native) panel.hidePopover(); else { panel.classList.remove("is-open"); btn.setAttribute("aria-expanded", "false"); }
-    }
-    if (native) {
-      // A `beforetoggle` szinkron fut, így az aria-expanded már a nyitás pillanatában igaz
-      // (a `toggle` csak a következő taszkban jönne); régebbi böngészőben a `toggle` pótolja.
-      var sync = function (ev) { btn.setAttribute("aria-expanded", String(ev.newState === "open")); };
-      panel.addEventListener("beforetoggle", sync);
-      panel.addEventListener("toggle", function (ev) {
-        sync(ev);
-        if (ev.newState === "open") trackInteraction("gm_nav_open", { nav_place: "menu" });
-      });
-    } else if (btn) {
-      nav.classList.add("gm-nav--nopopover");
-      btn.addEventListener("click", function () {
-        var open = !panel.classList.contains("is-open");
-        panel.classList.toggle("is-open", open);
-        btn.setAttribute("aria-expanded", String(open));
-        if (open) trackInteraction("gm_nav_open", { nav_place: "menu" });
-      });
-      document.addEventListener("click", function (ev) { if (!nav.contains(ev.target)) close(); });
-      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && isOpen()) { close(); btn.focus(); } });
-    }
-    // Desktopra váltáskor a nyitott mobilpanel ne ragadjon a felső rétegben.
-    if (desktop.addEventListener) desktop.addEventListener("change", function (e) { if (e.matches) close(); });
-
-    [].slice.call(nav.querySelectorAll(".gm-nav__link")).forEach(function (a) {
-      a.addEventListener("click", function () {
-        var href = a.getAttribute("href");
-        trackInteraction("gm_nav_click", { nav_target: href, nav_label: (a.textContent || "").trim(), nav_place: isOpen() ? "menu" : "header" });
-        if (href === "#arazas") trialMetaSignal("gm_trial_pricing_click", "nav-arazas");
-        // A konzultáció-pont a foglaló dialógust nyitja: a panelt a `wireConsult` zárja (a helyet is ő méri).
-        if (!a.hasAttribute("data-gm-consult")) close();
-      });
-    });
-    var links = [].slice.call(nav.querySelectorAll('.gm-nav__link[href^="#"]'));
-
-    // Aktív szekció: a viewport középső sávját metsző szekció kapja az `aria-current`-et.
-    if (!("IntersectionObserver" in window)) return;
-    var byId = {};
-    links.forEach(function (a) { byId[a.getAttribute("href").slice(1)] = a; });
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        var a = byId[e.target.id];
-        if (!a) return;
-        if (e.isIntersecting) {
-          links.forEach(function (o) { if (o !== a) { o.removeAttribute("aria-current"); o.classList.remove("is-active"); } });
-          a.setAttribute("aria-current", "true");
-          a.classList.add("is-active");
-        } else if (a.classList.contains("is-active")) {
-          a.removeAttribute("aria-current");
-          a.classList.remove("is-active");
-        }
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) io.observe(s); });
-  }
-
-  /* A lábléc linkjei (köztük a régi menüből költözött pontok): ugyanaz a `gm_nav_click`, `nav_place: footer`.
-   * A `nav_label` a régi menü formáját követi (a teljes szöveg), hogy a riport-sor ne szakadjon. */
-  function wireFooterNav() {
-    if (EN) return; // csak a magyar ág (Károly, 2026-11-27): az angol oldal mérése változatlan marad
-    document.querySelectorAll(".gm-footer a[href]").forEach(function (a) {
-      if (a.hasAttribute("data-gm-consult") || a.hasAttribute("data-gm-login")) return;
-      a.addEventListener("click", function () {
-        trackInteraction("gm_nav_click", { nav_target: a.getAttribute("href"), nav_label: (a.textContent || "").trim(), nav_place: "footer" });
-      });
-    });
-  }
-
-  /* Meta próba-jel (a `track()` régi ágából kiemelve, hogy a menü „Árak” pontja is használhassa). */
   function trialMetaSignal(name, ctaType) {
     if (typeof window.gmTrialMetaAdsAllowed !== "function" || !window.gmTrialMetaAdsAllowed()) return;
     try {
@@ -1939,501 +858,10 @@
       if (!trackGtm("metaTrial", name, p) && typeof window.fbq === "function") window.fbq("trackSingleCustom", "1866401038098751", name, p);
     } catch (e) {}
   }
-
-  /* ---- Belépés (17/#4558) ----
-   * Ugyanazon a lapon a tudástár /fiokom/ oldalára visz (kijelentkezve belépőlap, belépve a fiók).
-   * Mérés: `gm_login_click` (GA4 + Meta egyedi `LoginClick` + Clarity + szerveres számláló), és a régi
-   * menü „Fiókom”/„Tudástár belépés” pontjainak sora miatt `gm_nav_click` is. A `returning_customer`
-   * BELÉPÉSI SZÁNDÉK-jelző (nem igazolt vevő): a hirdetési hozzájárulás mellett a böngészőben marad,
-   * és a további oldalbetöltéseken a dataLayerbe kerül (GTM: felhasználói tulajdonság, közönség-kizárás). */
-  var RETURNING_KEY = "gm_returning_customer";
-  function wireLogin() {
-    try {
-      if (localStorage.getItem(RETURNING_KEY) === "1") {
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({ returning_customer: "1" });
-      }
-    } catch (e) {}
-    document.querySelectorAll("[data-gm-login]").forEach(function (a) {
-      a.addEventListener("click", function () {
-        try { if (trackingStorageAllowed()) localStorage.setItem(RETURNING_KEY, "1"); } catch (e) {}
-        var panel = a.closest && a.closest("[popover]");
-        var inMenu = false;
-        try { inMenu = !!panel && panel.matches(":popover-open"); } catch (e) {}
-        trackInteraction("gm_nav_click", { nav_target: a.getAttribute("href"), nav_label: (a.textContent || "").trim(), nav_place: inMenu ? "menu" : a.getAttribute("data-gm-login") });
-        signal("gm_login_click", { placement: a.getAttribute("data-gm-login"), returning_customer: "1" },
-          { meta: "LoginClick", clarityKey: "login", clarityValue: a.getAttribute("data-gm-login") });
-      });
-    });
-  }
-
-  /* ---- Ingyenes konzultáció: TidyCal-foglaló a landolón belül (17/#4558) ----
-   * A gomb natív <dialog>-ban nyitja a TidyCal HIVATALOS beágyazását (`embed.js`, csak megnyitáskor
-   * töltődik). A foglalás végét a TidyCal `bookingComplete` postMessage-e jelzi — ezt csak a beágyazás
-   * küldi, közvetlen linknél nem —, tehát a böngészős foglalásmérés EZEN az úton áll.
-   * Források: help.tidycal.com/article/141 (embed + postMessage), /article/1103 (webhook, 2. fázis).
-   *
-   * Események (mind dataLayer + GTM; a GTM a fő út, a közvetlen gtag/fbq csak tartalék):
-   *  · `gm_consult_open`  {placement}          GA4 + Meta szabványos `Contact` + Clarity + számláló
-   *  · `consultation_booked` {booking_id, …}   GA4 kulcsesemény + Meta `Schedule` + Google Ads
-   *                                            „Konzultáció foglalás” (másodlagos, 10 000 Ft, Károly 12-07)
-   *                                            + Clarity + számláló. Ismétlésvédelem: event_id =
-   *                                            `tidycal_<booking.id>`, és egy foglalás csak egyszer tüzel.
-   *  · `gm_consult_close` {placement, booked, open_ms}  a lemorzsolódás mérése
-   *  · `gm_consult_fallback`                   az „új lapon” tartalék-link
-   * Ha a <dialog> nem támogatott, a link a natív módon új lapon nyílik (mérés: `gm_consult_open`,
-   * `mode: new_tab`); ott a foglalást a szerveres webhook méri (2. fázis). */
-  var CONSULT_VALUE = 10000; // Ft, Károly 2026-12-07: a foglalás→vásárlás arány mérése után újraszámolandó
-  var CONSULT_PATH = "team/genmarketer/ai-intro-meeting-30p";
-  function wireConsult() {
-    var links = document.querySelectorAll("[data-gm-consult]");
-    var dlg = document.getElementById("gm-consult");
-    if (!links.length) return;
-    var canDialog = !!(dlg && typeof dlg.showModal === "function");
-    var body = dlg && dlg.querySelector("[data-gm-consult-body]");
-    var placement = null, openedAt = 0, bookedThisOpen = false, embedLoaded = false;
-    function loadEmbed() {
-      if (embedLoaded || !body) return;
-      embedLoaded = true;
-      var holder = document.createElement("div");
-      holder.className = "tidycal-embed";
-      holder.setAttribute("data-path", CONSULT_PATH);
-      body.appendChild(holder);
-      var s = document.createElement("script");
-      s.src = "https://asset-tidycal.b-cdn.net/js/embed.js";
-      s.async = true;
-      document.body.appendChild(s);
-    }
-    function consultPayload(extra) {
-      return Object.assign({ placement: placement || "unknown", consult_type: "ai_intro_30" }, extra || {});
-    }
-    links.forEach(function (a) {
-      if (canDialog) {
-        a.setAttribute("aria-haspopup", "dialog");
-        var sr = a.querySelector(".gm-sr");
-        if (sr) sr.remove();
-        a.removeAttribute("target");
-      }
-      a.addEventListener("click", function (ev) {
-        placement = a.getAttribute("data-gm-consult");
-        // A mobil menüpanelből nyitva a hely „menu”, és a panel bezárul, hogy a dialógus után ne maradjon nyitva.
-        var panel = a.closest && a.closest(".gm-nav__panel");
-        if (panel) {
-          var open = false;
-          try { open = panel.matches(":popover-open"); } catch (_) {}
-          if (open) { placement = "menu"; try { panel.hidePopover(); } catch (_) {} }
-          else if (panel.classList.contains("is-open")) {
-            placement = "menu";
-            panel.classList.remove("is-open");
-            var t = document.querySelector(".gm-nav__toggle");
-            if (t) t.setAttribute("aria-expanded", "false");
-          }
-        }
-        var eid = eventId("contact", "consult");
-        var payload = consultPayload({ event_id: eid, mode: canDialog ? "dialog" : "new_tab" });
-        signal("gm_consult_open", payload, { clarityKey: "consult", clarityValue: "open_" + placement });
-        try {
-          if (!trackGtm("meta", "Contact", { content_name: "AI Intro Meeting (30p)" }, eid) && typeof window.fbq === "function") {
-            window.fbq("track", "Contact", { content_name: "AI Intro Meeting (30p)" }, { eventID: eid });
-          }
-        } catch (e) {}
-        if (!canDialog) return; // natív link, új lapon
-        ev.preventDefault();
-        loadEmbed();
-        openedAt = Date.now();
-        bookedThisOpen = false;
-        dlg.showModal();
-      });
-    });
-    if (!canDialog) return;
-    dlg.querySelector("[data-gm-consult-close]").addEventListener("click", function () { dlg.close(); });
-    // Kattintás a háttérre (a dialog saját területén kívül) = bezárás.
-    dlg.addEventListener("click", function (ev) { if (ev.target === dlg) dlg.close(); });
-    dlg.addEventListener("close", function () {
-      signal("gm_consult_close", consultPayload({ booked: bookedThisOpen ? "1" : "0", open_ms: Date.now() - openedAt }), {});
-    });
-    var fb = dlg.querySelector("[data-gm-consult-fallback]");
-    if (fb) fb.addEventListener("click", function () { signal("gm_consult_fallback", consultPayload(), {}); });
-
-    window.addEventListener("message", function (e) {
-      if (e.origin !== "https://tidycal.com" || !e.data || e.data.event !== "bookingComplete") return;
-      var booking = (e.data.data && e.data.data.booking) || {};
-      var id = booking.id != null ? String(booking.id) : "";
-      // Azonosító nélküli üzenetnél az időpont + típus a kulcs, hogy az ismétlés akkor is kiszűrődjön.
-      var slot = [booking.booking_type_id, booking.starts_at].join("_").replace(/[^\w-]/g, "");
-      var key = id || (slot.replace(/_/g, "") ? slot : String(Date.now()));
-      var seenKey = "gm_consult_booked_" + key;
-      try { if (sessionStorage.getItem(seenKey)) return; sessionStorage.setItem(seenKey, "1"); } catch (_) {}
-      bookedThisOpen = true;
-      var eid = "tidycal_" + key;
-      var adAttrib = ensureAdAttribution();
-      var base = { event_id: eid, booking_id: id || null, booking_type_id: booking.booking_type_id != null ? String(booking.booking_type_id) : null, value: CONSULT_VALUE, currency: "HUF" };
-      var ga4 = Object.assign(consultPayload(base), { gm_source: adAttrib.utm_source || "ai-csapat-landing" }, adAttrib);
-      if (window.gmCountHuEvent) window.gmCountHuEvent("consultation_booked");
-      try { window.dataLayer = window.dataLayer || []; window.dataLayer.push(Object.assign({ event: "consultation_booked" }, ga4)); } catch (_) {}
-      try { if (!trackGtm("ga4", "consultation_booked", ga4) && typeof window.gtag === "function") window.gtag("event", "consultation_booked", Object.assign({ send_to: GA4_ID }, ga4)); } catch (_) {}
-      try {
-        var meta = { value: CONSULT_VALUE, currency: "HUF", content_name: "AI Intro Meeting (30p)" };
-        if (!trackGtm("meta", "Schedule", meta, eid) && typeof window.fbq === "function") window.fbq("track", "Schedule", meta, { eventID: eid });
-      } catch (_) {}
-      // Google Ads „Konzultáció foglalás”: a GTM-bootstrap `adsConsultation` csatornája küldi; a
-      // `transaction_id` a TidyCal-foglalás ID-je, így az Ads is kiszűri az ismétlést.
-      try { trackGtm("adsConsultation", "conversion", { value: CONSULT_VALUE, currency: "HUF", transaction_id: eid }); } catch (_) {}
-      try { if (!trackGtm("clarity", "consult", "booked") && typeof window.clarity === "function") window.clarity("set", "consult", "booked"); } catch (_) {}
-      // Szerveres Meta CAPI-párosítás: CSAK hirdetési hozzájárulással megy ki. A szerver a
-      // TidyCal-webhook hash-elt e-mailjét ehhez köti, ugyanazzal az event_id-vel, és csak akkor,
-      // ha a foglalt időpont is egyezik (a puszta azonosító kitalálható; api/_hu-tidycal.php).
-      try {
-        if (id && typeof booking.starts_at === "string" && trackingStorageAllowed() && location.origin === "https://ai-csapat.genmarketer.hu") {
-          window.fetch("/api/hu-consult-attribution.php", {
-            method: "POST", mode: "same-origin", redirect: "error", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true,
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key: key, starts_at: booking.starts_at, consent: "ads", fbp: readCookie("_fbp") || undefined, fbc: readCookie("_fbc") || undefined })
-          }).catch(function () {});
-        }
-      } catch (_) {}
-    });
-  }
-
-  /* ---- Demó-videók (.gm-video): --loop in-view, --click poszteres ---- */
-  // A `preload="none"` a POSZTERT nem tartja vissza: azt a böngésző azonnal lehúzza,
-  // amint a <video> layoutba kerül. Mérve 2026-08-05-én: 5 hajtás alatti poszter
-  // 191 KB-ot töltött a kritikus ablakban, még az app.js lefutása előtt. Ezért a
-  // `poster` a HTML-ben `data-poster`, és csak a viewport közelében kerül a helyére.
-  function wireLazyPosters() {
-    var vids = document.querySelectorAll("video[data-poster]");
-    if (!vids.length) return;
-    function apply(v) {
-      var p = v.getAttribute("data-poster");
-      if (!p) return;
-      v.setAttribute("poster", p);
-      v.removeAttribute("data-poster");
-    }
-    function applyAllIn(root) {
-      var list = root.querySelectorAll ? root.querySelectorAll("video[data-poster]") : [];
-      for (var i = 0; i < list.length; i++) apply(list[i]);
-      if (root.tagName === "VIDEO") apply(root);
-    }
-    // Nincs IntersectionObserver (régi böngésző) → mindet betesszük. Ott a lassú,
-    // de HELYES viselkedés a cél; a poszter nélküli fekete doboz hiba lenne.
-    if (!("IntersectionObserver" in window)) {
-      for (var i = 0; i < vids.length; i++) apply(vids[i]);
-      return;
-    }
-    // ⚠️ NEM magát a <video>-t figyeljük, hanem a legközelebbi, a normál layoutban látható
-    // ŐSÉT (karusszel vagy médiakeret). A videók egy része karusszel-lapon ül; az inaktív lap
-    // `visibility:hidden; opacity:0`. Ha laponként figyelnénk, a látogató a lapozás
-    // PILLANATÁBAN kezdené tölteni a posztert → üres/fekete doboz villanna fel. Így viszont
-    // amikor a karusszel beér a képbe, az alatta lévő ÖSSZES poszter a helyére kerül —
-    // lapozáskor nincs villanás, a kritikus betöltési ablakot pedig ugyanúgy elkerüljük.
-    var anchors = [], map = [];
-    for (var j = 0; j < vids.length; j++) {
-      var a = vids[j].closest(".gm-carousel") || vids[j].closest(".gm-uc__media") || vids[j].parentElement || vids[j];
-      var k = anchors.indexOf(a);
-      if (k === -1) { anchors.push(a); map.push([vids[j]]); } else { map[k].push(vids[j]); }
-    }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        applyAllIn(en.target);
-        io.unobserve(en.target);
-      });
-    }, { rootMargin: "300px 0px" });
-    for (var m = 0; m < anchors.length; m++) io.observe(anchors[m]);
-  }
-
-  // Régi eszköz / mért adatkapcsolat: a hurok-videók 0,7–3,0 MB-osak. A `saveData`
-  // és a 2g/3g `effectiveType` mellett NEM indítjuk őket maguktól — a lejátszógomb
-  // marad, tehát semmi nem vész el, csak a látogató dönt róla.
-  function autoplayAllowed() {
-    var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    if (!c) return true;
-    if (c.saveData) return false;
-    var t = c.effectiveType || "";
-    return !(t === "slow-2g" || t === "2g" || t === "3g");
-  }
-
-  function wireVideos() {
-    var figs = document.querySelectorAll(".gm-video"); if (!figs.length) return;
-    var mayAutoplay = autoplayAllowed();
-    figs.forEach(function (fig) {
-      var video = fig.querySelector("video"); if (!video) return;
-      var btn = fig.querySelector(".gm-video__play");
-      if (REDUCE) { video.controls = true; if (btn) btn.remove(); var mb0 = fig.querySelector(".gm-video__mute"); if (mb0) mb0.remove(); return; }
-      if (mayAutoplay && fig.classList.contains("gm-video--loop") && "IntersectionObserver" in window) {
-        var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting && en.intersectionRatio >= 0.5) video.play().catch(function () {}); else video.pause(); }); }, { threshold: [0, 0.5] });
-        io.observe(video);
-      }
-      if (btn) {
-        btn.addEventListener("click", function () {
-          btn.remove(); video.controls = true; video.muted = false; video.play().catch(function () {});
-          trackInteraction("gm_video_play", { video_id: video.getAttribute("data-gm-video") || null });
-        });
-      }
-      var muteBtn = fig.querySelector(".gm-video__mute");
-      if (muteBtn) {
-        muteBtn.addEventListener("click", function () {
-          video.muted = !video.muted;
-          muteBtn.classList.toggle("is-on", !video.muted);
-          muteBtn.setAttribute("aria-pressed", video.muted ? "false" : "true");
-          muteBtn.setAttribute("aria-label", video.muted
-            ? tr("Hang bekapcsolása", "Turn sound on")
-            : tr("Hang kikapcsolása", "Mute sound"));
-          if (!video.muted && video.paused) video.play().catch(function () {});
-        });
-      }
-    });
-  }
-
-  /* ---- Carousel (.gm-carousel): egy elem egyszerre, nyilak + csík-pillek ---- */
-  function wireCarousels() {
-    var roots = document.querySelectorAll("[data-gm-carousel]");
-    if (!roots.length) return;
-    Array.prototype.forEach.call(roots, function (root) {
-      var track = root.querySelector("[data-gm-track]");
-      if (!track) return;
-      var slides = Array.prototype.slice.call(track.querySelectorAll("[data-gm-slide]"));
-      if (slides.length < 1) return;
-      var prev = root.querySelector("[data-gm-prev]");
-      var next = root.querySelector("[data-gm-next]");
-      var pillsWrap = root.querySelector("[data-gm-pills]");
-      var pills = [];
-      var active = -1;
-      var WRAP = true;
-
-      if (slides.length < 2) {
-        if (prev) prev.style.display = "none";
-        if (next) next.style.display = "none";
-        if (pillsWrap) pillsWrap.style.display = "none";
-      }
-
-      if (pillsWrap && slides.length > 1) {
-        pillsWrap.innerHTML = "";
-        slides.forEach(function (s, i) {
-          var pill = document.createElement("button");
-          pill.type = "button";
-          pill.className = "gm-carousel__pill";
-          pill.setAttribute("aria-label", tr((i + 1) + ". dia megjelenítése", "Show slide " + (i + 1)));
-          if (s.id) pill.setAttribute("aria-controls", s.id);
-          pill.addEventListener("click", function () { goTo(i); });
-          pillsWrap.appendChild(pill);
-          pills.push(pill);
-        });
-      }
-
-      function pauseVideoIn(slide) {
-        if (!slide) return;
-        var v = slide.querySelector("video");
-        if (v && !v.paused) { try { v.pause(); } catch (e) {} }
-      }
-      function playVideoIn(slide) {
-        if (!slide) return;
-        var v = slide.querySelector("video");
-        if (v && v.muted) { try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
-      }
-
-      function setActive(i) {
-        if (i === active) return;
-        active = i;
-        slides.forEach(function (s, k) {
-          var on = k === i;
-          s.classList.toggle("is-active", on);
-          s.setAttribute("aria-hidden", on ? "false" : "true");
-          if (!on) pauseVideoIn(s); // minden nem-aktív dia videója álljon meg (több videós carouselnél is)
-        });
-        pills.forEach(function (p, k) {
-          var on = k === i;
-          p.classList.toggle("is-active", on);
-          p.setAttribute("aria-current", on ? "true" : "false");
-        });
-        playVideoIn(slides[i]);
-        if (!WRAP) {
-          if (prev) prev.disabled = (i === 0);
-          if (next) next.disabled = (i === slides.length - 1);
-        }
-      }
-
-      function goTo(i) {
-        if (WRAP) i = ((i % slides.length) + slides.length) % slides.length;
-        else i = Math.max(0, Math.min(i, slides.length - 1));
-        setActive(i);
-      }
-
-      if (prev) prev.addEventListener("click", function () { goTo(active - 1); });
-      if (next) next.addEventListener("click", function () { goTo(active + 1); });
-
-      root.addEventListener("keydown", function (e) {
-        if (slides.length < 2) return;
-        if (e.key === "ArrowLeft") { e.preventDefault(); goTo(active - 1); }
-        else if (e.key === "ArrowRight") { e.preventDefault(); goTo(active + 1); }
-      });
-
-      var sx = null, sy = null;
-      root.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-      root.addEventListener("touchend", function (e) {
-        if (sx === null) return;
-        var dx = e.changedTouches[0].clientX - sx;
-        var dy = e.changedTouches[0].clientY - sy;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goTo(active + (dx < 0 ? 1 : -1));
-        sx = null; sy = null;
-      }, { passive: true });
-
-      var startIdx = 0;
-      for (var k = 0; k < slides.length; k++) {
-        if (slides[k].classList.contains("is-active")) { startIdx = k; break; }
-      }
-      setActive(startIdx);
-    });
-  }
-
-  /* ---- Eredmény-lapozó (#bizonyitek) ---- */
-  function wireProofSlider() {
-    var root = document.querySelector("[data-gm-slider]"); if (!root) return;
-    var track = root.querySelector("[data-gm-track]");
-    var slides = track ? track.querySelectorAll(".gm-slide") : [];
-    if (!track || !slides.length) return;
-    var prev = root.querySelector("[data-gm-prev]"), next = root.querySelector("[data-gm-next]");
-    var dotsWrap = root.querySelector("[data-gm-dots]"), count = root.querySelector("[data-gm-count]");
-    var behavior = REDUCE ? "auto" : "smooth", active = -1, dots = [];
-    Array.prototype.forEach.call(slides, function (slide, i) {
-      slide.setAttribute("role", "group"); slide.setAttribute("aria-roledescription", "munka");
-      slide.setAttribute("aria-label", (i + 1) + " / " + slides.length);
-      if (dotsWrap) { var dot = document.createElement("button"); dot.type = "button"; dot.className = "gm-slider__dot";
-        dot.setAttribute("aria-label", (i + 1) + ". munka megtekintése");
-        dot.addEventListener("click", function () { goTo(i); }); dotsWrap.appendChild(dot); dots.push(dot); }
-    });
-    function goTo(i) { i = ((i % slides.length) + slides.length) % slides.length; var s = slides[i];
-      track.scrollTo({ left: s.offsetLeft - (track.clientWidth - s.offsetWidth) / 2, behavior: behavior }); }
-    function setActive(i) { if (i === active) return; active = i;
-      Array.prototype.forEach.call(slides, function (s, k) { s.classList.toggle("is-active", k === i); });
-      dots.forEach(function (d, k) { d.classList.toggle("is-active", k === i); });
-      if (count) count.textContent = (i + 1) + " / " + slides.length; }
-    var raf = null;
-    function onScroll() { if (raf) return; raf = requestAnimationFrame(function () { raf = null;
-      var center = track.scrollLeft + track.clientWidth / 2, best = 0, bestDist = Infinity;
-      Array.prototype.forEach.call(slides, function (s, k) { var d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - center); if (d < bestDist) { bestDist = d; best = k; } });
-      setActive(best); }); }
-    track.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    if (prev) prev.addEventListener("click", function () { goTo(active - 1); });
-    if (next) next.addEventListener("click", function () { goTo(active + 1); });
-    track.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") { e.preventDefault(); goTo(active - 1); } if (e.key === "ArrowRight") { e.preventDefault(); goTo(active + 1); } });
-    setActive(0);
-  }
-
-  /* ---- Lightbox (proof nagyítás) ---- */
-  function wireLightbox() {
-    var lb = document.getElementById("gm-lightbox"); if (!lb) return;
-    var img = lb.querySelector("img"), cap = lb.querySelector(".gm-lightbox__cap"), lbLast = null;
-    function open(src, alt, caption) { lbLast = document.activeElement; img.src = src; img.alt = alt || ""; cap.textContent = caption || "";
-      lb.classList.add("is-open"); document.body.style.overflow = "hidden"; lb.querySelector(".gm-lightbox__close").focus(); }
-    function close() { lb.classList.remove("is-open"); document.body.style.overflow = ""; img.removeAttribute("src"); if (lbLast && lbLast.focus) lbLast.focus(); }
-    document.querySelectorAll("[data-gm-zoom]").forEach(function (im) {
-      function trigger() { var fig = im.closest(".gm-slide"); var c = fig ? fig.querySelector(".gm-slide__cap") : null; open(im.src, im.alt, c ? c.textContent : ""); }
-      im.addEventListener("click", trigger);
-      var zb = im.parentNode.querySelector(".gm-slide__zoom"); if (zb) zb.addEventListener("click", trigger);
-    });
-    lb.querySelector(".gm-lightbox__close").addEventListener("click", close);
-    lb.addEventListener("click", function (e) { if (e.target === lb) close(); });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && lb.classList.contains("is-open")) close(); });
-  }
-
-  /* ---- WebGL hero (csak desktop) ---- */
-  // A dinamikus `import()` SZINTAKTIKAI hiba minden 2018 előtti motorban (Chrome <63,
-  // Safari <11.1, régi Android-stock/UC böngésző). Szó szerint a fájlban hagyva az EGÉSZ
-  // app.js parse-olhatatlan lett volna ott — vagyis nem a 3D-hero esett volna ki, hanem
-  // a teljes oldal-logika: ágens-kártyák, CTA-mérés, GYIK, szűrő, minden. A `new Function`
-  // a parse-t FUTÁSIDŐRE tolja, ahol a hiba elkapható; ami nem tudja, az egyszerűen nem
-  // kapja meg a 3D-hátteret. (Az csak ≥1024 px + `pointer:fine` mellett futna amúgy is.)
-  var dynImport = null;
-  try { dynImport = new Function("u", "return import(u);"); } catch (e) { dynImport = null; }
-
-  // A 3D-hero hibája nem töri az oldalt (a statikus háttér marad), ezért elkapjuk —
-  // de a látogató böngészőjében hal meg, tehát a jelzőn át jelentjük is (17/#3133).
-  function heroFailed(e) {
-    console.warn("hero3d nem indult:", e);
-    if (typeof window.gmReportError === "function") window.gmReportError(e, "hero3d");
-  }
-
-  function maybeHero() {
-    if (!dynImport) return;
-    var wide = window.matchMedia("(min-width: 1024px)").matches;
-    var fine = window.matchMedia("(pointer: fine)").matches;
-    if (!wide || !fine || REDUCE) return;
-    var canvas = document.getElementById("gm-hero-canvas"); if (!canvas) return;
-    try { var probe = document.createElement("canvas"); var gl = probe.getContext("webgl") || probe.getContext("experimental-webgl"); if (!gl) return; } catch (e) { return; }
-    document.documentElement.classList.add("gm-webgl");
-    document.querySelector(".gm-lp").classList.add("gm-webgl");
-    try {
-      // ABSZOLÚT útvonal kell: a `new Function` törzse globális kontextusban fut, ott a
-      // relatív `./hero3d.js` a DOKUMENTUMHOZ képest oldódna fel (→ `/hero3d.js`, 404).
-      dynImport("/js/hero3d.js").then(function (mod) {
-        window.__gmHero = mod.initHero({ canvas: canvas, agents: AGENTS, avBase: AV, en: EN, v5: V5 });
-      })["catch"](function (e) { heroFailed(e); });
-    } catch (e) { heroFailed(e); }
-  }
-
-  /* ---- Boot ----
-     2026-08-05: a boot-réteg MÉRT-EN 1070–1790 ms-ig (medián 1430) tartotta magát a
-     tartalom előtt, + 600 ms fade — és mivel `position:fixed; inset:0` átlátszatlan
-     réteg volt `pointer-events` korlátozás nélkül, addig a CTA-ra KATTINTANI SEM lehetett.
-     Ez tiszta, mesterséges késleltetés volt: a haladás-sáv nem mért semmit, csak
-     `Math.random()`-mal telt. Mostantól a sáv CSS-animációval fut VALÓDI betöltés alatt
-     (parse → DOMContentLoaded), és amint a JS elindul, a réteg azonnal megy le. A
-     `pointer-events: none` a hud.css-ben már a kiindulási állapotban rajta van. */
-  function boot() {
-    var b = document.getElementById("gm-boot");
-    if (!b) return;
-    var log = b.querySelector(".gm-boot__log"), fill = b.querySelector(".gm-boot__fill");
-    if (log) log.textContent = EN ? "mission control ready." : "parancsnoki pult kész.";
-    if (fill) fill.style.width = "100%";
-    b.classList.add("is-done");
-    setTimeout(function () { b.style.display = "none"; }, 400);
-  }
-
-  /* ---- GSAP: lusta betöltés (2026-08-05) ----
-     A három vendor-fájl 53 KB brotli / ~180 KB parse-olandó JS volt a KRITIKUS úton,
-     miközben pontosan két dolgot szolgál ki: a hero-parallaxot és a csapat-szűrő
-     átrendezését. Régi, lassú CPU-n a parse-idő a legdrágább tétel, ezért a betöltés
-     az első paint utánra csúszik. Ha valamelyik fájl nem érkezik meg, az oldal
-     hiánytalanul működik — csak animáció nélkül, ugyanazon az ágon, mint reduced-motion mellett. */
-  function loadScript(src, cb) {
-    var s = document.createElement("script");
-    s.src = src;
-    s.async = false; // dinamikus scripteknél ez tartja a beszúrási sorrendet: a pluginok a core UTÁN futnak
-    s.onload = function () { cb(); };
-    s.onerror = function () { cb(); };
-    document.head.appendChild(s);
-  }
-  function loadGsap(done) {
-    if (REDUCE || !window.Promise) { done(); return; }
-    var files = ["gsap.min.js", "ScrollTrigger.min.js", "Flip.min.js"], left = files.length;
-    function step() {
-      if (--left > 0) return;
-      gsap = window.gsap; ST = window.ScrollTrigger; Flip = window.Flip;
-      done();
-    }
-    for (var i = 0; i < files.length; i++) loadScript("/js/vendor/" + files[i], step);
-  }
-  function whenIdle(fn) {
-    if (window.requestIdleCallback) window.requestIdleCallback(fn, { timeout: 2000 });
-    else setTimeout(fn, 200);
-  }
-
-  // A landolón eddig CSAK `PageView` tüzelt. A `ViewContent` az a jel, amiből a Meta
-  // termék-érdeklődést tud építeni (remarketing-közönség, DPA), és nélküle a tölcsér
-  // első valódi foka hiányzott. A pénztár-aldomain ezt NEM pótolja: oda csak az jut el,
-  // aki már kattintott, tehát pont az érdeklődő-réteg veszett el.
-  // 2026-08-07 óta MINDKÉT nyelven fut. A korábbi „a magyar landoló mérése stabil,
-  // nem nyúlunk hozzá" indoklás óvatosságnak látszott, valójában rést hagyott: a magyar
-  // oldal ~3900 látogatójából a Meta 20 nap alatt 8 `view_content`-et látott, és az a 8
-  // is a PÉNZTÁRRÓL jött. Vagyis a tölcsér első foka a fizetős forgalmunk fő oldalán
-  // egyáltalán nem létezett — nem volt miből érdeklődő-remarketing közönséget építeni,
-  // és a kosárelhagyó-közönségnek sem volt előzménye.
   function trackViewContent() {
     try {
       var metaCookies = ensureMetaCookies();
-      var adAttrib = ensureAdAttribution();
+      var adAttrib = measuredAttribution();
       // A Metának a Woo-ID kell (ld. `META_CONTENT_ID`), és lehetőleg az ÉLŐ árazás-CTA
       // hrefjéből, hogy a ciklusváltó utáni állapotot vigye — különben a `ViewContent`
       // havi variációt hirdetne egy éves nézetben.
@@ -2488,145 +916,148 @@
       }
     } catch (e) {}
   }
-
-  /* ---- Munkaállomás ([data-gm-ws]): use-case fülek + lépés → „A munka állása" panel ---- */
-  function wireWorkstation() {
-    var host = document.querySelector("[data-gm-ws]");
-    if (!host) return;
-    var tabs = host.querySelectorAll("[data-ws-tab]");
-    var panels = host.querySelectorAll("[data-ws-panel]");
-    // fülsor: egérrel is húzható vízszintes görgetés (érintésen a natív pan él tovább)
-    var tabbar = host.querySelector(".gm-ws__tabs");
-    if (tabbar) {
-      var dragOn = false, dragMoved = 0, dragX = 0, dragL = 0;
-      tabbar.addEventListener("pointerdown", function (e) {
-        if (e.pointerType !== "mouse") return;
-        dragOn = true; dragMoved = 0; dragX = e.clientX; dragL = tabbar.scrollLeft;
-      });
-      window.addEventListener("pointermove", function (e) {
-        if (!dragOn) return;
-        var dx = e.clientX - dragX;
-        dragMoved = Math.max(dragMoved, Math.abs(dx));
-        tabbar.scrollLeft = dragL - dx;
-      });
-      window.addEventListener("pointerup", function () { dragOn = false; });
-      tabbar.addEventListener("click", function (e) {
-        if (dragMoved > 6) { e.stopPropagation(); e.preventDefault(); }
-      }, true);
+  function wireInteractions() {
+    var page = window.gmV5Page(location.pathname);
+    function report(event, element, data) {
+      var section = element.closest("section");
+      var place = element.closest("header") ? "header" : element.closest("footer") ? "footer" :
+        section && section.id || "main";
+      trackInteraction(event, Object.assign({landing_page_id: page, cta_place: place}, data));
     }
-    tabs.forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        var key = tab.getAttribute("data-ws-tab");
-        tab.scrollIntoView({ block: "nearest", inline: "nearest" });
-        tabs.forEach(function (t) { t.setAttribute("aria-selected", t === tab ? "true" : "false"); });
-        panels.forEach(function (p) {
-          var on = p.getAttribute("data-ws-panel") === key;
-          p.classList.toggle("is-active", on);
-          if (on) p.removeAttribute("hidden"); else p.setAttribute("hidden", "");
-        });
-        trackInteraction("gm_ws_tab", { ws_tab: key });
-      });
-    });
-    panels.forEach(function (panel) {
-      var steps = panel.querySelectorAll("[data-ws-step]");
-      var works = panel.querySelectorAll("[data-ws-work]");
-      // mobil nézethez: a lépés címét bemásoljuk a panel tetejére (CSS csak ≤640px-en mutatja)
-      works.forEach(function (w) {
-        if (w.querySelector(".gm-ws__mtitle")) return;
-        var btn = panel.querySelector('[data-ws-step="' + w.getAttribute("data-ws-work") + '"]');
-        var t = btn && btn.querySelector(".gm-ws__stitle");
-        if (t) {
-          var d = document.createElement("div");
-          d.className = "gm-ws__mtitle";
-          d.innerHTML = t.innerHTML;
-          w.insertBefore(d, w.firstChild);
+    function position(el, selector) {
+      return Array.prototype.indexOf.call(document.querySelectorAll(selector), el) + 1;
+    }
+    document.addEventListener("click", function (event) {
+      var el = event.target.closest("button,a[href],summary");
+      if (!el || el.disabled || el.closest("#gm-ad-consent")) return;
+      var link = el.matches("a") && el;
+      if (link) {
+        if (link.hasAttribute("data-gm-checkout")) return;
+        var internal = link.origin === location.origin && window.gmV5Page(link.pathname);
+        var target = internal || "external";
+        if (internal && /^#[a-z0-9_-]{1,40}$/i.test(link.hash)) target += link.hash;
+        if (link.hostname === "tidycal.com") {
+          target = "consultation";
+          report("gm_consult_open", link, {booking_mode:"external", link_index:position(link,'a[href^="https://tidycal.com/"]')});
+        } else if (link.hostname === "tudastar.genmarketer.hu" && link.pathname === "/fiokom/") {
+          target = "login";
+          report("gm_login_click", link);
+          if (trackingStorageAllowed()) trackGtm("metaCustom", "LoginClick", {landing_page_id:page});
+        } else if (link.protocol === "mailto:" && link.closest(".buy")) {
+          report("gm_quote_click", link, selection());
+        } else if (link.origin === location.origin && link.pathname === "/aurora/") {
+          report("gm_aurora_click", link);
+        } else if (link.origin === location.origin && link.pathname.startsWith("/assets/demo/")) {
+          report("gm_demo_click", link, {demo_index:position(link,'a[href*="/assets/demo/"]')});
+        } else if (internal && /^#[gc][0-9]+$/.test(link.hash)) {
+          report("gm_team_filter", link, {filter_id:target});
         }
-      });
-      steps.forEach(function (step) {
-        step.addEventListener("click", function () {
-          var idx = step.getAttribute("data-ws-step");
-          steps.forEach(function (s) { s.classList.toggle("is-active", s === step); });
-          works.forEach(function (w) {
-            var on = w.getAttribute("data-ws-work") === idx;
-            w.classList.toggle("is-active", on);
-            if (on) {
-              // rejtett panelben álló videó poszterét a megnyitáskor hidratáljuk
-              var v = w.querySelector("video[data-poster]:not([poster])");
-              if (v) v.setAttribute("poster", v.getAttribute("data-poster"));
-              // mobilon/tableten gördüljünk a panelhez — de csak ha tényleg kilóg a képernyőről
-              if (window.innerWidth < 900) requestAnimationFrame(function () {
-                var r = w.getBoundingClientRect();
-                if (r.top > window.innerHeight * 0.6 || r.bottom < 120 || r.top < 0) {
-                  w.scrollIntoView({ behavior: "smooth", block: "start" });
-                }
-              });
-            }
-          });
-        });
-      });
-    });
-    // TOP 3 kártyák (.gm-top3): a gomb a megfelelő fület + lépést nyitja, és a munkaállomáshoz görget.
-    // A meglévő fül/lépés kattintás-kezelőket hívjuk — egy út, nem kettő (a mérés és a mobil cím is ott él).
-    document.querySelectorAll("[data-ws-jump]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var key = btn.getAttribute("data-ws-jump");
-        var stepIdx = btn.getAttribute("data-ws-jump-step") || "0";
-        var tab = host.querySelector('[data-ws-tab="' + key + '"]');
-        var panel = host.querySelector('[data-ws-panel="' + key + '"]');
-        if (!tab || !panel) return;
-        tab.click();
-        var step = panel.querySelector('[data-ws-step="' + stepIdx + '"]');
-        if (step) step.click();
-        trackInteraction("gm_top3_click", { ws_tab: key, ws_step: stepIdx });
-        requestAnimationFrame(function () {
-          var target = window.innerWidth < 900 ? (panel.querySelector('[data-ws-work="' + stepIdx + '"]') || panel) : host;
-          target.scrollIntoView({ behavior: "smooth", block: "start" });
-        });
-      });
-    });
-  }
-
-  /* ---- TOP 3 kompakt (2026-11-01, Tibor): harmonika-kártyák bal oldalt, EGY színpad jobb oldalt.
-     A kártya fejléce fület vált: a saját szövege nyílik, a színpadon a saját animációja látszik.
-     2026-11-02: a „További konkrét példák” (data-ws-jump) gombok kikerültek a kártyákból (Tibor). */
-  function wireTop3Compact() {
-    var root = document.querySelector("[data-gm-top3]"); if (!root) return;
-    var cards = Array.prototype.slice.call(root.querySelectorAll(".gm-top3__card"));
-    var panels = Array.prototype.slice.call(root.querySelectorAll("[data-top3-panel]"));
-    function activate(key) {
-      cards.forEach(function (c) {
-        var on = c.getAttribute("data-top3") === key;
-        c.classList.toggle("is-active", on);
-        var b = c.querySelector(".gm-top3__pick");
-        if (b) b.setAttribute("aria-expanded", on ? "true" : "false");
-      });
-      panels.forEach(function (p) { p.hidden = p.getAttribute("data-top3-panel") !== key; });
+        if (link.closest("header,footer")) {
+          report("gm_nav_click",link,{nav_target:target,nav_place:link.closest("footer")?"footer":link.closest("#nav.open")?"menu":"header"});
+          if (internal && link.hash === "#arazas") trialMetaSignal("gm_trial_pricing_click","nav");
+        }
+      } else if (el.id === "menu") {
+        if (el.getAttribute("aria-expanded") !== "true") report("gm_nav_open", el);
+      } else if (el.matches(".portrait")) {
+        report("gm_specialist_open", el, {specialist_id:el.getAttribute("aria-controls")});
+      } else if (el.matches("summary") && !el.parentElement.open && el.closest("section")) {
+        if (el.closest(".connector")) report("gm_connector_open", el, {connector_id:el.parentElement.id});
+        else report("gm_faq_open", el, {faq_index:position(el,"section details summary")});
+      } else if (el.matches("[data-inc],[data-cycle]")) {
+        var before = selection();
+        document.addEventListener("click", function () {
+          var after = selection();
+          if (before.billing_cycle !== after.billing_cycle) report("gm_cycle_switch",el,after);
+          if (before.seats !== after.seats) report("gm_seats_switch",el,after);
+          if (before.companies !== after.companies) report("gm_companies_switch",el,after);
+        }, {once:true});
+      } else if (el.matches(".tabs button,.advance,#sizes") && event.isTrusted) {
+        report("gm_ws_tab",el,{ws_tab:position(el,".tabs button,.advance,#sizes")});
+      }
+    }, true);
+    function selection() {
+      return {
+        billing_cycle: document.querySelector('[data-cycle][aria-pressed="true"]')?.dataset.cycle,
+        seats: parseInt(document.querySelector("#fo")?.textContent, 10),
+        companies: parseInt(document.querySelector("#ceg")?.textContent, 10)
+      };
     }
-    cards.forEach(function (c) {
-      var b = c.querySelector(".gm-top3__pick"); if (!b) return;
-      b.addEventListener("click", function () { activate(c.getAttribute("data-top3")); });
+    document.querySelectorAll("video").forEach(function (video, index) {
+      var started = false, requested = false, milestone = 0;
+      function emit(name, percent) { report(name, video, {video_index:index+1, video_percent:percent}); }
+      function start() {
+        if (!requested || started || video.paused || video.readyState < 2) return;
+        started = true;
+        emit("gm_video_play", 0);
+      }
+      function intent(e) {
+        if (e.isTrusted && (e.type !== "keydown" || e.key === " " || e.key === "Enter")) requested = true;
+      }
+      video.addEventListener("click", intent, true);
+      video.addEventListener("keydown", intent, true);
+      video.parentElement.querySelector(".movie-play")?.addEventListener("click", intent, true);
+      video.addEventListener("playing", start);
+      video.addEventListener("timeupdate", function () {
+        if (!started || video.seeking || !(video.duration > 0)) return;
+        var pct = Math.floor(video.currentTime / video.duration * 4) * 25;
+        if (pct > milestone && pct < 100) emit("gm_video_progress", milestone = pct);
+      });
+      video.addEventListener("ended", function () {
+        if (started) emit("gm_video_progress",100);
+        requested = started = false;
+        milestone = 0;
+      });
     });
   }
 
-  /* ---- Csapatrács (2026-11-01, Tibor): a 38 kártyából alapból 12 látszik, a gomb a többit nyitja.
-     Bármelyik szűrő-chip is kinyitja, hogy a szűrt találat sose legyen csonka. Csak a magyar oldalon. */
-  function wireRosterMore() {
-    var grid = document.getElementById("gm-mc-grid"), btn = document.querySelector("[data-gm-mc-more]");
-    if (!grid || !btn || EN) return;
-    var cards = grid.querySelectorAll(".gm-agent");
-    // V5: öt kártya soronként, három sor látszik (15); a régi rácson 12
-    var FIRST = V5 ? 15 : 12;
-    if (cards.length <= FIRST) return;
-    grid.classList.add("is-collapsed");
-    btn.hidden = false;
-    function expand() { grid.classList.remove("is-collapsed"); btn.hidden = true; }
-    btn.addEventListener("click", function () {
-      expand();
-      if (cards[FIRST]) cards[FIRST].focus({ preventScroll: true });
+  // Csak oldalankénti eloszlás. Nincs látogatókulcs vagy nyers időzítés.
+  function observePerformance() {
+    if (!window.PerformanceObserver || document.visibilityState !== "visible") return;
+    var metrics = {}, observers = [], first, last, total = 0, interactions = new Map();
+    function observe(type, consume) {
+      if (!PerformanceObserver.supportedEntryTypes?.includes(type)) return;
+      var observer = new PerformanceObserver(function (list) { list.getEntries().forEach(consume); });
+      observer.observe(type === "event" ? {type:type, buffered:true, durationThreshold:16} : {type:type, buffered:true});
+      observers.push(function () { observer.takeRecords().forEach(consume); observer.disconnect(); });
+    }
+    observe("largest-contentful-paint", function (e) { metrics.lcp = e.startTime; });
+    if (PerformanceObserver.supportedEntryTypes?.includes("layout-shift")) metrics.cls = 0;
+    observe("layout-shift", function (e) {
+      if (e.hadRecentInput) return;
+      if (first === undefined || e.startTime-last >= 1000 || e.startTime-first >= 5000) {
+        first = e.startTime;
+        total = 0;
+      }
+      last = e.startTime;
+      total += e.value;
+      metrics.cls = Math.max(metrics.cls,total);
     });
-    document.querySelectorAll(".gm-chip").forEach(function (chip) { chip.addEventListener("click", expand); });
+    observe("event", function (e) {
+      if (e.interactionId) interactions.set(e.interactionId, Math.max(interactions.get(e.interactionId)||0,e.duration));
+    });
+    function flush() {
+      if (document.visibilityState !== "hidden") return;
+      document.removeEventListener("visibilitychange",flush);
+      observers.forEach(function (finish) { finish(); });
+      var durations = Array.from(interactions.values()).sort(function (a,b) { return b-a; });
+      if (durations.length) metrics.inp = durations[Math.min(durations.length-1,Math.floor((performance.interactionCount||durations.length)/50))];
+      interactions.clear();
+      function count(metric, good, mid) {
+        var value = metrics[metric];
+        if (value !== undefined) window.gmCountHuEvent("gm_perf_"+metric+"_"+(value<=good?"good":value<=mid?"mid":"poor"));
+      }
+      count("lcp",2500,4000);
+      count("cls",0.10,0.25);
+      count("inp",200,500);
+    }
+    document.addEventListener("visibilitychange",flush);
   }
 
   window.gmBindV5 = wireCtas; wireCtas();
-  if(location.hostname==="ai-csapat.genmarketer.hu"){ if(document.body.matches(".home,.csomagok"))trackViewContent(); wireSectionViews(); }
+  if (window.gmV5Page?.(location.pathname)) {
+    if (document.body.matches(".home,.csomagok")) trackViewContent();
+    wireSectionViews();
+    wireInteractions();
+    observePerformance();
+  }
 })();

@@ -20,6 +20,10 @@ if (!$wooOrigin && $origin !== 'https://ai-csapat.genmarketer.hu') {
     exit;
 }
 $events = [
+    'gm_connector_open', 'gm_video_progress', 'gm_quote_click', 'gm_team_filter', 'gm_demo_click', 'gm_aurora_click',
+    'gm_perf_lcp_good', 'gm_perf_lcp_mid', 'gm_perf_lcp_poor',
+    'gm_perf_cls_good', 'gm_perf_cls_mid', 'gm_perf_cls_poor',
+    'gm_perf_inp_good', 'gm_perf_inp_mid', 'gm_perf_inp_poor',
     'load', 'panel', 'allow', 'deny', 'save', 'offer_click', 'checkout_click',
     'hu_gtm_ready', 'hu_gtm_primary_error', 'hu_gtm_backup_loaded', 'hu_gtm_unavailable',
     'hu_cart_source', 'hu_cart_before_gtm', 'hu_cart_ga4', 'hu_cart_ads', 'hu_cart_meta',
@@ -91,7 +95,14 @@ $checkout = $basket || in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3
     'v3_owner_frame_paid','v3_owner_frame_pending','v3_owner_frame_uncertain',
     'v3_owner_card_saved','v3_owner_card_new','v3_owner_offer_view','v3_owner_billing_open',
     'v3_pay_ready', 'v3_wallet_ready', 'v3_stripe_retry', 'v3_stripe_failed'], true);
-if (count($fields) !== 3 || strlen((string) $body) >= 100 ||
+$cart = '';
+if (!$checkout && count($fields) === 5 && $fields[0] === 'hu_cart_source' &&
+    preg_match('/^(pro_trial|pro|premium|team)\.(havi|6havi)\.([1-9]|10)\.([1-9][0-9]?|100)\.([1-9][0-9]{0,8})$/D', $fields[4])) {
+    $cart = array_pop($fields);
+}
+$v5 = !$checkout && count($fields) === 4 && in_array($fields[3],
+    ['v5_home', 'v5_csapat', 'v5_csomagok', 'v5_csatlakozok', 'v5_dudolo', 'v5_rolunk'], true);
+if ((!$v5 && count($fields) !== 3) || strlen((string) $body) >= 100 ||
     (!$checkout && !in_array($fields[0], $events, true)) ||
     !in_array($fields[1], ['undecided', 'denied', 'analytics', 'ads', 'both'], true) ||
     !in_array($fields[2], $checkout ? ['unknown'] : ['meta_paid', 'other'], true)) {
@@ -100,6 +111,9 @@ if (count($fields) !== 3 || strlen((string) $body) >= 100 ||
 }
 require_once __DIR__ . '/_hu-event-count.php';
 try {
+    if ($cart !== '') {
+        $fields[] = $cart;
+    }
     gm_hu_count_event(...$fields);
     http_response_code(204);
 } catch (PDOException $error) {

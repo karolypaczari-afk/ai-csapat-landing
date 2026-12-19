@@ -131,6 +131,15 @@ function gm_tidycal_db(?string $path = null): PDO
         booking_key TEXT PRIMARY KEY, booking_id TEXT, booking_type_id TEXT, starts_at TEXT, starts_epoch INTEGER,
         status TEXT NOT NULL, booked_at INTEGER NOT NULL, em TEXT, ml_status TEXT NOT NULL DEFAULT \'pending\',
         capi_status TEXT NOT NULL DEFAULT \'no_consent\', capi_claimed_at TEXT, updated_at TEXT NOT NULL)');
+    // A hitelesített foglalás az üzleti eredmény. Újraküldés, átfoglalás és
+    // különböző webhook-azonosító sem növelheti meg ugyanazt a foglalást.
+    $db->exec("CREATE VIEW IF NOT EXISTS consultation_outcomes AS
+        SELECT date(b.booked_at, 'unixepoch') AS day_utc, 'consultation_booked' AS event,
+            COUNT(*) AS hits, SUM(b.status = 'cancelled') AS cancelled
+        FROM bookings b
+        WHERE EXISTS (SELECT 1 FROM events e WHERE e.booking_key = b.booking_key
+            AND e.type = 'booking.created' AND e.state = 'done')
+        GROUP BY day_utc");
     // Keyed by (booking, slot): a note for a wrong slot can never crowd out the real one.
     $db->exec('CREATE TABLE IF NOT EXISTS attribution (
         booking_key TEXT NOT NULL, starts_epoch INTEGER NOT NULL, fbp TEXT, fbc TEXT, ip TEXT, ua TEXT,

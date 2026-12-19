@@ -32,9 +32,9 @@ p{color:var(--text);font-size:18px;line-height:27px}
 .dark .btn,#hogyan .btn{background:var(--cyan);color:#08182e}
 .more,.up{color:var(--sea)}
 .up{float:right;border:1px solid var(--line);border-radius:50%;width:38px;height:38px;font-weight:400;font-size:20px;margin-top:-66px;color:var(--text)}
-html{--nav-height:82px;scroll-padding-top:calc(var(--nav-height) + 1px)}
+html{--nav-height:82px;scroll-padding-bottom:var(--consent-inset,0px);scroll-padding-top:calc(var(--nav-height) + 1px)}
 header.dark{background:#08182e;position:sticky;top:0;z-index:10;border-bottom:1px solid #20384d}
-.home nav.open{max-height:calc(100dvh - var(--nav-height) - 1px);overflow-y:auto;overscroll-behavior:contain}
+.home nav.open{max-height:calc(100dvh - var(--nav-height) - 1px - var(--consent-inset,0px));overflow-y:auto;overscroll-behavior:contain}
 header .wrap,nav,.apps,.apps strong,.groups span,.groups a,.demo-head,.proof,figcaption,.tabs,.chat h3,.icons a,.answer,.calc,.filters,.count,footer small,.sub-end{display:flex;align-items:center}
 header .wrap{width:min(1184px,92%);height:var(--nav-height);justify-content:space-between}
 header img{width:190px}
@@ -672,4 +672,16 @@ html:has(.person dialog[open]){overflow:hidden}
 @media(max-width:350px){
  .csapat .directory h1 em{font-size:clamp(29px,10.6vw,36px)}
  .sub header .btn{padding-inline:10px;font-size:12px}
+}
+#gm-ad-consent-settings{min-height:24px}
+/* Keep the trial button above the notice on short portrait screens. */
+@media(max-width:600px) and (max-height:610px) and (orientation:portrait){
+ #hero .wrap{padding-top:12px}
+ #hero p{margin-block:12px}
+}
+/* A short landscape viewport still needs a full row for the focused menu link. */
+@media(min-width:601px) and (max-width:1080px) and (max-height:380px){
+ .home .gm-ad-consent{padding-block:6px;bottom:max(8px,env(safe-area-inset-bottom));max-block-size:calc(100dvh - var(--nav-height) - 72px)}
+ .home .gm-ad-consent p{margin-block:4px}
+ .home .gm-ad-consent details{padding-block:0;margin-top:0}
 }

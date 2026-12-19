@@ -1,9 +1,44 @@
 'use strict';
 const $=s=>document.querySelector(s),all=(s,r=document)=>Array.from(r.querySelectorAll(s))
-if($('#menu'))$('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',String($('#nav').classList.toggle('open')))
-if($('#menu'))$('#nav').onclick=()=>{$('#menu').setAttribute('aria-expanded','false');$('#nav').classList.remove('open')}
+if($('#menu')){
+ const menu=$('#menu'),nav=$('#nav')
+ function setMenu(open){
+   nav.classList.toggle('open',open)
+   menu.setAttribute('aria-expanded',String(open))
+ }
+ menu.onclick=()=>setMenu(!nav.classList.contains('open'))
+ nav.onclick=()=>setMenu(false)
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&nav.classList.contains('open')){
+     setMenu(false)
+     menu.focus()
+   }
+ })
+ document.addEventListener('focusin',e=>{
+   if(nav.classList.contains('open')&&!menu.contains(e.target)&&!nav.contains(e.target))setMenu(false)
+ })
+ matchMedia('(max-width:1080px)').addEventListener('change',()=>setMenu(false))
+}
+{
+ const panel=$('#gm-ad-consent')
+ // Keep keyboard focus clear of the fixed consent panel, even in landscape.
+ if(panel&&window.ResizeObserver){
+   new ResizeObserver(()=>{
+     const inset=panel.hidden?0:Math.max(0,innerHeight-panel.getBoundingClientRect().top)
+     document.documentElement.style.setProperty('--consent-inset',inset+'px')
+   }).observe(panel)
+ }
+}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const mobile=matchMedia('(max-width:900px)')
+function labelStudioTabs(){
+ for(const button of all('.studio .tabs button')){
+   const number=button.querySelector('span').textContent
+   button.setAttribute('aria-label',(mobile.matches?number+' ':'')+button.querySelector('strong').textContent)
+ }
+}
+labelStudioTabs()
+mobile.addEventListener('change',labelStudioTabs)
 function animate(el,frames,duration,easing='ease-out'){
  if(!reduce&&duration)el.animate(frames,{duration,easing})
 }
