@@ -9,7 +9,6 @@
   var privacy = 'gm_checkout_privacy';
   var analyticsKey = /^(?:_ga|_ga_1EV18K1256|_clck|_clsk|gm_lead_src)$/;
   var adsKey = /^(?:_gcl_(?:au|aw|gb|gs|ls|dc|gf)|_fbc|_fbp|gm_meta_ext_id|pbid|gm_(?:gclid|gbraid|wbraid|msclkid|ads_attrib|returning_customer))$/;
-  var campaignKey = /^(?:optimonk(?:client(?:id)?|session|experiments_\d+|smartabtest_\d+)|omlastfilled|omabtest\d+)$/i;
 
   function clearRestrictedStorage() {
     var saved;
@@ -27,7 +26,7 @@
     }
     if (analytics && ads) return;
     function restricted(name) {
-      return (!analytics && analyticsKey.test(name)) || (!ads && adsKey.test(name)) || campaignKey.test(name);
+      return (!analytics && analyticsKey.test(name)) || (!ads && adsKey.test(name));
     }
     try {
       document.cookie.split(';').forEach(function (pair) {
