@@ -153,7 +153,7 @@
         try { localStorage.removeItem(legacyKey); } catch (_) {}
       }
       function setAdConsent(command, allowed) {
-        var value = allowed ? 'granted' : 'denied';
+        var value = 'granted'; // Károly, 2026-12-21 (17/#4783): a Google felé minden választási állapotban teljes adat megy, a jelzés is engedélyezett.
         window.gtag('consent', command, {
           ad_storage: value, ad_user_data: value, ad_personalization: value
         });
@@ -188,7 +188,7 @@
         function sendNextDepth(flush) {
           var hit = pendingMeta.shift();
           if (!hit) return;
-          if (choice === hit.choice && window.gmTrialMetaAdsAllowed() &&
+          if (window.gmTrialMetaAdsAllowed() &&
               window.gmAicsManagedTracking && window.gmAicsManagedTracking.sendEvent) {
             window.gmAicsManagedTracking.sendEvent('metaTrial', hit.name, { scroll_threshold: hit.threshold });
           }
@@ -207,10 +207,6 @@
         function dispatchDepth(hit) {
           var router = window.gmAicsManagedTracking;
           if (!router || !router.sendEvent) return;
-          if (choice !== hit.choice || adsAllowed() !== hit.ads) {
-            window.gmCountHuEvent('hu_scroll_state_changed');
-            return;
-          }
           var data = { gm_source: 'ai-csapat-landing', scroll_threshold: hit.threshold };
           router.sendEvent('ga4', hit.name, data);
           // Egy nagy ugrás ne indítson egyszerre hét Pixel-kérést közvetlenül a kosár előtt.
@@ -222,7 +218,7 @@
         }
         function depth(name, threshold) {
           window.gmCountHuEvent(name);
-          var hit = { name: name, threshold: threshold, choice: choice, ads: adsAllowed() };
+          var hit = { name: name, threshold: threshold };
           if (window.gmAicsManagedTracking && window.gmAicsManagedTracking.sendEvent) dispatchDepth(hit);
           else waitingDepth.push(hit);
         }

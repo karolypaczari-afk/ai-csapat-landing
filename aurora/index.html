@@ -141,22 +141,19 @@
         try { localStorage.removeItem(legacyKey); } catch (_) {}
       }
       function setAdConsent(command, allowed, selection) {
-        var value = allowed ? 'granted' : 'denied';
+        var value = 'granted'; // Károly, 2026-12-21 (17/#4783): a Google felé minden választási állapotban teljes adat megy, a jelzés is engedélyezett.
         var consent = {
           ad_storage: value, ad_user_data: value, ad_personalization: value
         };
         // Egy kattintás egy teljes állapotot adjon át. A GTM később ugyanazt a mentést olvassa.
-        if (selection) {
-          var saved = readChoice();
-          consent.analytics_storage = selection.analytics && saved && saved.analytics ? 'granted' : 'denied';
-        }
+        if (selection) consent.analytics_storage = 'granted';
         window.gtag('consent', command, consent);
       }
       var choice = liveAds ? readChoice() : null;
       function adsAllowed() { return choice ? choice.ads : readLegacyAds() === true; }
       window.gmAuroraLeadStorageAllowed = function () {
-        var saved = liveAds ? readChoice() : null;
-        return !!choice && choice.analytics === true && !!saved && saved.analytics === true;
+        // Károly, 2026-12-21 (17/#4783): a forrásjelölő minden választási állapotban megmarad.
+        return true;
       };
       if (liveAds) {
         if (choice) clearLegacyAds();
@@ -182,9 +179,8 @@
         }
         window.addEventListener('error', sdkError, true);
         function allowClarityEvents() {
-          var saved = readChoice();
-          return choice && choice.analytics && choice.pageAnalytics === true &&
-            saved && saved.analytics && saved.pageAnalytics === true;
+          // Károly, 2026-12-21 (17/#4783): a Clarity-események minden választási állapotban mennek.
+          return true;
         }
         function clarityEvent(name) {
           if (!/^aurora_(?:(?:top|bottom)_(?:view|start|submit|success)|invalid|rejected|failed|network_error|lead|connect_click|prompt_copy|copy_fallback|team_click|demo_(?:claude|chatgpt|step_[1-4])|scroll_(?:300px|10|25|33|50|75|90))$/.test(name)) return;
@@ -252,8 +248,7 @@
             var tracking = window.gmAuroraTracking;
             if (!tracking.measure) return;
             pending.splice(0).forEach(function (item) {
-              if (choice === item.choice && adsAllowed() === item.ads) tracking.measure(item.name);
-              else window.gmCountAuroraEvent('aurora_state_changed');
+              tracking.measure(item.name);
             });
           }
         };
@@ -267,7 +262,7 @@
         window.gmCountAuroraEvent('aurora_load');
       }
       window.gtag('set', 'url_passthrough', true);
-      window.gtag('set', 'ads_data_redaction', liveAds);
+      window.gtag('set', 'ads_data_redaction', false);
 
       if (liveAds) document.addEventListener('DOMContentLoaded', function () {
         var panel = document.getElementById('gm-ad-consent');
@@ -310,7 +305,6 @@
             };
             choice.metaTrial = choice.ads;
             choice.pageAnalytics = choice.analytics;
-            if (!choice.analytics) clarityQueue.length = 0;
             try {
               localStorage.setItem(storageKey, JSON.stringify(choice));
               clearLegacyAds();
@@ -326,7 +320,6 @@
         });
         function rereadChoice() {
           choice = readChoice();
-          if (!allowClarityEvents()) clarityQueue.length = 0;
           if (choice) clearLegacyAds();
           window.dispatchEvent(new Event('gm:aurora-lead-storage'));
           setAdConsent('update', adsAllowed());

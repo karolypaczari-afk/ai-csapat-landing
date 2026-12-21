@@ -195,9 +195,8 @@
     return 'other';
   }
 
-  function leadStorageAllowed() {
-    return typeof window.gmAuroraLeadStorageAllowed === 'function' && window.gmAuroraLeadStorageAllowed();
-  }
+  // Károly, 2026-12-21 (17/#4783): a forrásjelölő minden választási állapotban megmarad.
+  function leadStorageAllowed() { return true; }
 
   function syncLeadStorage() {
     try {
@@ -252,9 +251,8 @@
       if (location.origin !== 'https://ai-csapat.genmarketer.hu') return;
       var source = new URLSearchParams(location.search);
       var dest = new URL('/', location.origin);
-      var saved;
-      try { saved = JSON.parse(localStorage.getItem('gm_checkout_privacy')); } catch (_) {}
-      var ads = saved && saved.ads === true && typeof saved.analytics === 'boolean';
+      // Károly, 2026-12-21 (17/#4783): a kattintásazonosítók minden választási állapotban továbbmennek.
+      var ads = true;
       var known = {utm_source:'facebook',utm_medium:'paid',utm_campaign:'ai-csapat_csali-aurora_2026-12',utm_content:'aurora-video'};
       Object.keys(known).concat(['utm_term','gclid','gbraid','wbraid','msclkid','fbclid']).forEach(function (key) {
         var value = source.get(key);
