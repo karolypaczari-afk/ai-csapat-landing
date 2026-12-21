@@ -360,8 +360,10 @@ function gm_tidycal_attribution(array $input, string $ip, string $ua, array $con
     if (!preg_match('/^[A-Za-z0-9_-]{1,80}$/D', $key) || null === $slot || 'ads' !== ($input['consent'] ?? null)) {
         return ['status' => 400, 'body' => ['error' => 'invalid']];
     }
-    $fbp = is_string($input['fbp'] ?? null) && preg_match('/^fb\.\d\.\d{10,13}\.\d{1,20}$/D', $input['fbp']) ? $input['fbp'] : null;
-    $fbc = is_string($input['fbc'] ?? null) && preg_match('/^fb\.\d\.\d{10,13}\.[A-Za-z0-9_-]{1,500}$/D', $input['fbc']) ? $input['fbc'] : null;
+    // 17/#4783: a Pixel újabb sütiformátuma jelölő utótagot visz (az fbp végén „.AQ…”, az fbc-ben pont is lehet).
+    // A szűkebb minta ezeket eldobta, így a foglalás Meta-eseménye böngészőazonosító nélkül ment.
+    $fbp = is_string($input['fbp'] ?? null) && preg_match('/^fb\.\d{1,3}\.\d{10,13}\.\d{1,20}(?:\.[A-Za-z0-9_-]{1,12})?$/D', $input['fbp']) ? $input['fbp'] : null;
+    $fbc = is_string($input['fbc'] ?? null) && preg_match('/^fb\.\d{1,3}\.\d{10,13}\.[A-Za-z0-9._-]{1,500}$/D', $input['fbc']) ? $input['fbc'] : null;
     $ip = filter_var($ip, FILTER_VALIDATE_IP) ? $ip : null;
     $ua = '' === $ua ? null : mb_substr($ua, 0, 400);
     // Public endpoint: keep the table bounded. Rows older than 8 days can no longer be
