@@ -219,8 +219,9 @@
               if (legacy !== null) state = legacy ? 'ads' : 'denied';
             }
             function count(eventName) {
-              window.fetch('/api/hu-event-count.php', {
-                method: 'POST', mode: 'same-origin', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+              // Keep Origin on Firefox and WebKit without sending a referrer. Pin the destination to this origin.
+              window.fetch(location.origin + '/api/hu-event-count.php', {
+                method: 'POST', mode: 'cors', redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
                 body: eventName + '|' + state + '|' + (paidMeta ? 'meta_paid' : 'other')
               }).catch(function () {});
             }
