@@ -5,7 +5,7 @@
 
 Ez a fájl kétnyelvű: előbb a magyar tények (a magyar landolóé, https://ai-csapat.genmarketer.hu/), utána ugyanezek angolul. Mindkét rész a MA érvényes termékről szól; az árak a közzétett listáraink, rejtett díj nincs.
 This file is bilingual: the Hungarian facts first (they describe https://ai-csapat.genmarketer.hu/), then the same facts in English. Everything below is a factual statement about the product as sold today. Prices are the published list prices and include no hidden fees.
-Utoljára felülvizsgálva / last reviewed: 2026-10-29.
+Utoljára felülvizsgálva / last reviewed: 2026-12-21.
 
 ---
 
@@ -32,7 +32,6 @@ Utoljára felülvizsgálva / last reviewed: 2026-10-29.
 - [Gyakori kérdések](https://ai-csapat.genmarketer.hu/#gyik)
 - [Kipróbálás](https://ai-csapat.genmarketer.hu/#arazas): a 3 napos Pro-próba, az ára és a feltételei az „Árazás” részben
 - [Ingyenes konzultáció, 30 perc](https://tidycal.com/team/genmarketer/ai-intro-meeting-30p): online beszélgetés a GENmarketer csapatával; időpontfoglalás
-- [Belépés](https://tudastar.genmarketer.hu/fiokom/): a meglévő vevők fiókja
 
 ## AURORA – ingyenes letöltés
 Oldal: https://ai-csapat.genmarketer.hu/aurora/
@@ -48,47 +47,53 @@ Oldal: https://ai-csapat.genmarketer.hu/aurora/
 
 ## Mit kapsz
 - A termék neve: „Az AI csapatod" (magyarul) / „Your AI team" (angolul).
-- 39 AI-szakértő tíz szakterületen: Meta Ads, Google Ads, e-mail, SEO, weboldal, social, design, videó, versenytárs-elemzés és stratégia (a bemutatott csapattagok csoportonként lent).
+- 39 AI-szakértő 7 szakterületen: stratégia és piac, hirdetések, web és mérés, design, videó, SEO, tartalom (a névsor szakterületenként lent).
 - Formátum: Claude Skillek és ChatGPT-kompatibilis csomagok, plusz írott tananyag és telepítési útmutató Claude-hoz, Claude Code-hoz és ChatGPT-hez.
 - Hol működik: Claude-ban és ChatGPT-ben, valamint más MCP-képes eszközökben is: Claude Code, Codex, Cursor, Gemini CLI.
 - Tipikus munkák: piac- és vevőkutatás, versenytárs- és hirdetéstár-elemzés, kampánytervezés, hirdetésszöveg-írás, Meta Ads és Google Ads kezelés, landolóoldal tervezése és megépítése, kreatív és Figma-design, videó-forgatókönyv, UGC- és hirdetésvideó-gyártás, kulcsszókutatás, technikai SEO és SEO-audit, helyi SEO, e-mail-sorozatok, előfizetéses bevételi modell, LinkedIn-jelenlét.
 - Folyamatosan érkeznek új specialisták, és a meglévők is fejlődnek; előfizetés mellett ezek a frissítések benne vannak, amíg az előfizetés fut.
 
-## A három leggyakoribb munka – az elejétől a végéig
-A landoló szerint ez a három munka a leggyakoribb az előfizetők valós használatában, és a csapat mindhármat végigviszi, nem csak tanácsot ad hozzá. A saját fiókokban végzett lépések (felépítés, élesítés, publikálás, levélbeállítás) mindhárom csomag részei, a módosítások a connector beállított végrehajtási módja szerint történnek.
+## Három gyakori munka – az elejétől a végéig
+A csapat ezt a három munkát végigviszi, nem csak tanácsot ad hozzá. A saját fiókokban végzett lépések (felépítés, élesítés, publikálás, levélbeállítás) mindhárom csomag részei, a módosítások a connector beállított végrehajtási módja szerint történnek.
 - Meta és Google Ads (AURORA, APOLLÓN, KEPLER): átvilágítás, terv, felépítés, élesítés, majd folyamatos optimalizálás és riport a vevő saját Meta- és Google Ads-fiókjában.
 - Weboldal és landoló (MIDÁSZ, MATISSE, ROBINSON): szekciónkénti terv kész szöveggel, dizájn, kód, majd publikálás a vevő saját WordPress-oldalára, a jóváhagyása után. Fejlesztő nem kell.
 - Szövegek (CYRANO, SHERLOCK, HERMÉSZ): hirdetésszöveg, landolószöveg, hírlevél és teljes e-mail-sorozat a vevő stílusában. A sorozatot időzítve a MailerLite-fiókba is beállítják; kiküldés előtt a vevő hagyja jóvá.
 
 ## Connectorok (bekötött fiókok)
 Minden kapcsolat egyetlen GENmarketer-connectoron belül fut; a vevő a szolgáltató saját bejelentkező oldalán engedélyezi, jelszót nem ad meg. A csomagok tartalmát az aktuális csomag-összehasonlítás részletezi. A hirdetéskép- és videógyártás a Prémium és a Team csomagé.
-- Meta Ads: fiókmenedzsment az ötlettől a kész kampányig, tömeges kreatívfeltöltés. Kampány magától nem indulhat el, és a keretnél többet nem költhet. Az Instagram-posztok statisztikáját is látja, és a jól teljesítő posztból hirdetést készít.
-- Google Ads: fiók-audit valós költésadatokból a kampányoktól a keresési kifejezésekig; kampányépítés a Google saját ellenőrzésén átfuttatva; optimalizálás csak biztonságos irányba (szüneteltet, szűkít), a keretet nem lépheti túl.
-- MailerLite: akár 20 részes autoresponder kész levelekkel és időzítéssel. Piszkozatban épül, kiküldés előtt a vevő hagyja jóvá.
-- GA4: mérés-audit (mi mér jól, mi duplikál, mi hiányzik); bevételesésnél adatból keresi az okot, és ha nincs elég adat, ezt kimondja.
-- Google Search Console: keresési audit (mely oldalakon vész el kattintás a találati listán). Írni csak sitemap-beküldést és oldalkezelést tud, akkor is csak jóváhagyással, és ha a fiók jogosultsága engedi.
-- Microsoft Clarity: olvasás és elemzés – hol akadnak el a látogatók (dühös és „halott” kattintások, görgetési mélység, visszafordulás).
-- WordPress: a kész landolót, aloldalt vagy szekciót kiviszi a vevő WordPress-oldalára. Jóváhagyás nélkül semmi nem kerül ki.
-- Élő webkutatás (Tavily): a mai webről dolgozik, forrásmegjelöléssel. A Pro csomagban a vevő saját, ingyenes Tavily-kulcsával; a Prémiumban külön kulcs nélkül havi 200, a Teamben havi 500 keresés.
-- WooCommerce: a saját webáruház rendeléseit, termékeit és vevőit olvassa; rendelési riport magyarul, termék-rangsor és készlet, kosárelhagyó-sorozat terve.
-- UNAS: mérési audit az UNAS-webshopra, termékfeed-ellenőrzés, katalóguskreatív-optimalizálás.
-- TikTok Ads: a TikTok-hirdetési fiók auditja optimalizálási sorrenddel, heti teljesítményriport, kreatív-ellenőrzés keretemelés előtt; olvasva dolgozik.
-- ChatGPT Ads: a ChatGPT-ben futó hirdetések költése és eredménye kampányonként, heti riport, összevetés a Google Ads-szel; csak olvas.
-- Threads: a Threads-fiók statisztikái és legjobb posztjai, heti posztterv, poszt közzététele kizárólag a vevő jóváhagyásával.
-- Facebook-oldal és Instagram (a Meta-connectoron): organikus poszt közzététele – kép, carousel, reel, story – kizárólag a vevő jóváhagyásával; oldal- és poszt-statisztikák, kommentek és üzenetek olvasása.
-- SalesAutopilot (partner-connector): a SalesAutopilot saját connectora az e-mail-szakértővel: lista- és kampányaudit, stílustanulás a régi levelekből, kész piszkozat a fiókban.
-- Hirdetéskép és -videó: hirdetéskész kép betűhű magyar felirattal, külön bekötés és fizetős képgeneráló nélkül; a Prémium csomagban havi 100 kép és 2 hirdetésvideó magyar hanggal, a Teamben havi 500 kép és 10 videó a csapat közös keretéből.
+<!-- gm:v5-connectors:start -->
+- 18 adatkapcsolat, mindegyiket a vevő engedélyezi a szolgáltató saját bejelentkező oldalán. Forrás: https://ai-csapat.genmarketer.hu/csatlakozok/
+- Google Ads (Elemzés és kampányépítés): A csapat összeveti a keresési kifejezések költségét a mért konverziókkal, ellenőrzi a kampány céljait, és kulcsszóötleteket gyűjt. Így külön láthatod, hol érdemes szűkíteni a célzást, és mire építhetsz új hirdetéscsoportot.
+- Meta Ads (Elemzés és módosítás): A csapat összehasonlítja a kampányok, hirdetéssorozatok és hirdetések eredményeit. Megnézi a célzást, a hirdetésszövegeket és a kreatívokat, valamint ellenőrizheti, milyen minőségű mérési adatok érkeznek a Metához.
+- TikTok Ads (Teljesítményriport): A kiválasztott hirdetési fiókból időszakos riportot kérhetsz. A csapat összeveti a költést és az eredményenkénti költséget. Jelzi, ha eltér az az időablak, amelyen belül a TikTok egy vásárlást a hirdetéshez számít.
+- ChatGPT Ads (Csak olvasás): Napi bontásban láthatod a megjelenéseket, kattintásokat, átkattintási arányt, költést és konverziókat. A csapat egyetlen kampányra is leszűrheti az elemzést, és kiszámolhatja, mennyibe került egy eredmény.
+- MailerLite (Piszkozat, időzítés és küldés): HERMÉSZ átnézi a korábbi kampányok szövegét, linkjeit és eredményeit, majd megírja és piszkozatként összeállítja a leveleket. Ellenőrizheti a csoportokat, az űrlapokat és a már futó automatizmusokat is.
+- SalesAutopilot (Hivatalos partnerkapcsolat): HERMÉSZ a listák, szegmensek, korábbi levelek és kiküldési statisztikák alapján javasolhat célcsoportot és üzenetet. Az űrlapokat és a hozzájuk tartozó landolóoldalakat is átnézheti.
+- WooCommerce (Boltadatok és módosítások): A csapat a rendelésekből rangsort készít, majd termékváltozatonként ellenőrzi a készletet. Átnézheti a kuponokat, az elérhető előfizetéseket és azt is, hogy egy rendelés azonosítója megjelenik-e a mérési adatokban.
+- UNAS (Ellenőrzés és módosítás): A csapat átnézi a hozzáférhető termék- és készletadatokat, ellenőrzi a mérési beállításokat, és cikkszám szerint összegyűjti a javítandó tételeket. A hiányzó adatokat külön jelzi.
+- Shoprenter (Csak olvasás): A csapat a rendelési tételekből összesíti az eladott mennyiséget, a rendelésszámot, a nettó és a bruttó összeget. Napi, heti vagy havi bontást kérhetsz, kategóriára, cikkszámkezdetre és rendelési állapotra szűrve.
+- Google Analytics 4 (Forgalom és mérés): A csapat forrás és eszköz szerint összeveti, hányan néztek meg terméket, tettek kosárba, kezdték el a fizetést és vásároltak. Ha egy esemény szokatlanul ritkán érkezik, a mérési beállításokat is átnézi.
+- Microsoft Clarity (Csak olvasás): A csapat URL és eszköz szerint összeveti a hatástalan és a gyorsan ismétlődő kattintásokat, a görgetés mélységét és az aktív időt. Így eldöntheted, melyik oldalt érdemes először végigpróbálni mobilon.
+- Search Console (Keresési adatok és webhelytérképek): A csapat keresőkifejezés és oldal szerint összeveti a kattintásokat, megjelenéseket, átkattintási arányt és az átlagos helyezést. Egy konkrét URL indexelési állapotát és a beküldött webhelytérképeket is ellenőrizheti.
+- Google Tag Manager (Ellenőrzés és közzététel): A csapat áttekinti a tároló címkéit, az őket aktiváló feltételeket és a használt változókat. Kiemeli az átfedéseket, és megmutatja, melyik beállítást hogyan módosítaná.
+- WordPress (Piszkozat és szerkesztés): A csapat feltöltheti a képet, beállíthatja a kiemelt képet, a kategóriákat, a címkéket és a kivonatot. Meglévő oldalakon megkeresheti az elavult ajánlatokat, és megmutathatja a tervezett szövegcseréket.
+- Facebook (Oldalkezelés és közzététel): A csapat átnézi az oldal bejegyzéseit, statisztikáit és hozzászólásait. Összegyűjtheti a visszatérő kérdéseket, válaszokat írhat rájuk, és előkészíthet egy képes bejegyzést is.
+- Instagram (Tartalomelemzés és közzététel): A csapat összeveti az elérhető profil- és bejegyzésstatisztikákat, majd a jól teljesítő témákhoz új posztot javasol. A kész képet, képsorozatot vagy rövid videót a hozzá tartozó szöveggel együtt előkészítheti.
+- Threads (Statisztika és közzététel): A csapat beolvassa a saját posztjaidat és az elérhető statisztikákat. A visszatérő témákból heti tervet készíthet, majd megmutatja a kiválasztott bejegyzés előnézetét.
+- Tavily (Webes forráskutatás): A csapat megkeresi a nyilvános ajánlatokat, feltérképezi a kapcsolódó aloldalakat, és kigyűjti az árakat, csomagtartalmakat és feltételeket. Az összehasonlításhoz megkapod a forráslinkeket is.
+<!-- gm:v5-connectors:end -->
 
-## A bemutatott csapattagok
-- Vezetés és stratégia: ATLASZ (csapatvezető – minden feladatot a megfelelő specialistához oszt), ATHÉNÉ (stratégiai partner), SUN TZU (versenytárs-elemző), SHERLOCK (piackutató), IDENTITAS (márkastratéga), VALOR (ajánlat-építő), INCRESCO (növekedési elemző), PARCITAS (AI-költségőr)
-- Hirdetés: KEPLER (hirdetéstervező), CYRANO (hirdetés-szövegíró), AURORA (Facebook/Meta Ads-szakértő), APOLLÓN (Google Ads-hirdetéskezelő), BREVIA (TikTok-szakértő)
-- Landoló és web: MIDÁSZ (landolóoldal-szakértő), ARGUSZ (webdesign-igazgató), ROBINSON (landolóoldal-építő)
-- Design és Figma: LEONARDO (kreatív designer), MATISSE (Figma-tervező), NEXUS (Figma–kód híd), SENTRY (Figma QA-ellenőr), VECTOR (képátméretező: 1:1, 4:5, 9:16, 16:9 és 2:3)
-- Videó: SEHEREZÁDÉ (videós forgatókönyvíró), LUMIÈRE (UGC videó-producer), KRONOSZ (videóvágó), GUTENBERG (AI-videókészítő)
-- SEO: KOLUMBUSZ (kulcsszó-kutató), PARETO (tartalom-optimalizáló), MERIDIAN (technikai SEO-szakértő), VERITAS (SEO-auditor), ARTEMISZ (helyi SEO-szakértő)
-- Social media: FIGARO (LinkedIn-specialista), FAMA (social-tervező), OVIDIUS (tartalom-újrahasznosító)
-- Ügyfélkapcsolat és bevétel: HERMÉSZ (e-mail-szakértő), PERPETUUM (előfizetés-szakértő), ACCESSUS (leadgyűjtő specialista)
-- Mérés és minőség: ETALON (mérési rendszerőr), PURITAS (magyar szövegellenőr)
+## A csapattagok
+<!-- gm:v5-roster:start -->
+- 39 AI-szakértő 7 szakterületen. Forrás: https://ai-csapat.genmarketer.hu/csapat/
+- Stratégia és piac: ATLASZ (a csapatvezető), ATHÉNÉ (a stratégiai partner), SUN TZU (a versenytárs-elemző), SHERLOCK (a piackutató), IDENTITAS (a márkastratéga), VALOR (az ajánlat-építő), PARCITAS (az AI-költségőr), PERPETUUM (az előfizetés-szakértő)
+- Hirdetések: KEPLER (a hirdetéstervező), CYRANO (a hirdetés-szövegíró), AURORA (a Facebook Ads-szakértő), APOLLÓN (a Google Ads-hirdetéskezelő), BREVIA (a TikTok-szakértő)
+- Web és mérés: MIDÁSZ (a landolóoldal-szakértő), ROBINSON (a landolóoldal-építő), ETALON (a mérési rendszerőr), INCRESCO (a növekedési elemző)
+- Design: ARGUSZ (a webdesign-igazgató), LEONARDO (a kreatív designer), MATISSE (a Figma-tervező), NEXUS (a Figma–kód híd), SENTRY (a Figma QA-ellenőr), VECTOR (a képátméretező)
+- Videó: SEHEREZÁDÉ (a videós forgatókönyvíró), LUMIÈRE (az UGC videó-producer), KRONOSZ (a videóvágó), GUTENBERG (az AI-videókészítő)
+- SEO: KOLUMBUSZ (a kulcsszó-kutató), PARETO (a tartalom-optimalizáló), MERIDIAN (a technikai SEO-szakértő), VERITAS (a SEO-auditor), ARTEMISZ (a helyi SEO-szakértő)
+- Tartalom: FIGARO (a LinkedIn-specialista), FAMA (a social-tervező), OVIDIUS (a tartalom-újrahasznosító), HERMÉSZ (az e-mail-szakértő), ACCESSUS (a leadgyűjtő specialista), PURITAS (a magyar szövegellenőr), NARRATIO (a történetbányász)
+<!-- gm:v5-roster:end -->
 
 ## Árazás (magyar ág)
 <!-- gm:a2-llms-hu:start -->
@@ -120,7 +125,7 @@ Minden kapcsolat egyetlen GENmarketer-connectoron belül fut; a vevő a szolgál
 
 ## Garancia és lemondás
 - Az előfizetéseken nincs hűségidő és nincs felmondási idő. A lemondás leállítja a jövőbeli fizetéseket; a hozzáférés a már kifizetett időszak végéig megmarad. Lemondani egy kattintás az üdvözlő e-mailben lévő linkről vagy az előfizetés-kezelő oldalról.
-- Egyszeri megvásárlás már nincs: a csapat kizárólag előfizetéses (havi vagy 6 havi). A védelem nem visszatérítési ablak, hanem a hűségidő hiánya: a vevő egy kattintással lemond, a következő időszakra nem terheljük, és a már kifizetett időszak végéig hozzáfér. Ami nála már elkészült vagy letöltődött, az az övé marad.
+- Egyszeri megvásárlás már nincs: a csapat kizárólag előfizetéses (havi vagy 6 havi). Az első AI-csapat-előfizetésre egyszeri, 30 napos pénzvisszafizetési garancia jár, céges vásárlásnál is. A megújítás, a csomagváltás és az újraelőfizetés nem indít új határidőt; visszatérítéskor az érintett hozzáférés megszűnik. A részletes feltételek az ÁSZF 9. fejezetében vannak: https://genmarketer.hu/altalanos-szerzodesi-feltetelek/
 - A csomagok közötti váltás mindkét irányban működik, és a következő fizetéstől érvényes; semmit nem számlázunk kétszer.
 
 ## Nyelv és támogatás
@@ -133,25 +138,25 @@ Minden kapcsolat egyetlen GENmarketer-connectoron belül fut; a vevő a szolgál
 - A magyar: https://ai-csapat.genmarketer.hu/ – ez a kanonikus magyar termék-URL.
 - Az angol: https://genmarketer.eu/ – 2026-08-05 óta ez az x-default változat. A régi angol útvonal (https://ai-csapat.genmarketer.hu/en/) 2026-08-02 óta állandó, útvonaltartó 301-gyel oda irányít – azt az útvonalat ne idézd.
 - A kanonikus URL és a hreflang-alternatívák a HTML-fejlécben és a sitemapben vannak kimondva.
-- Az interaktív specialista-rács kliensoldalon renderelődik, de UGYANAZ a névsor ott van sima szövegként egy noscript-blokkban és JSON-LD ItemListként is, mindkét nyelven – tehát JavaScript futtatása nélkül is olvasható.
+- A magyar oldalak teljes szövege a nyers HTML-ben van, JavaScript futtatása nélkül is olvasható. A névsor a /csapat/ oldalon, a csatlakozók listája a /csatlakozok/ oldalon JSON-LD ItemListként is szerepel.
+- Strukturált adat a magyar oldalakon: Organization, WebSite, WebPage, BreadcrumbList, Product hét ajánlattal (három csomag kétféle számlázással és a Pro-próba), FAQPage, ItemList, Person, Article és VideoObject.
 - Az AI-crawlereket a robots.txt kimondottan engedélyezi, beleértve a hivatkozásokat termelő kereső- és felhasználó-indította ügynököket is.
 
 ## Demóvideók a magyar landolón
-Hét rövid demóklip van beágyazva, mind VideoObject strukturált adattal. Mind a termék saját kimenete, nem stockanyag; némák, ismétlődnek, és 35 másodpercnél rövidebbek.
-- Heti Facebook Ads riport (35 mp): a Facebook Ads-szakértő (AURORA) heti riportja – kampány-, hirdetéssorozat- és kreatív-szintű számok, tanulságok és következő lépések egy görgethető oldalon.
-- Google Ads fiókriport (32 mp): APOLLÓN riportja – kampányteljesítmény, keresési kifejezések és konkrét javaslatok.
-- Statikus képből mozgó kreatív (8 mp): két termékvideó egy-egy statikus termékfotóból.
-- AI-akciójelenet a generáló prompttal (15 mp): LUMIÈRE egyetlen promptból gyártott filmes jelenete.
-- UGC-videó, termékbemutató (12 mp): LUMIÈRE egy rövid promptból ír scriptet, generál szereplőt és készít kész videót.
-- Videóvágás és feliratozás (34 mp): KRONOSZ a gépeden tárolt felvételből ad vissza kész, feliratozott videót.
-- Versenytárs-audit riport (27 mp): SUN TZU elemzése – mit hirdetnek a konkurenseid, mi az üzenetük, milyen kreatívokat használnak.
+A magyar oldalakon beágyazott bemutatóvideók, VideoObject strukturált adattal. Mind a termék saját kimenete, nem stockanyag.
+<!-- gm:v5-videos:start -->
+- Videóhirdetés forgatás nélkül. (12 mp): https://ai-csapat.genmarketer.hu/assets/v5/seiko.mp4 – Add meg a termékképeket és a termék adatait. Az AI-csapatod ezek alapján vágóképeket és rövid videókat generál, majd egyetlen videóhirdetéssé vágja össze őket.
+- Mutasd be a terméked szereplőkeresés nélkül. (8 mp): https://ai-csapat.genmarketer.hu/assets/v5/zoldsarok.mp4 – Írd le, ki, hol és hogyan mutassa be a termékedet. A Zöldsarok példájában egy AI-szereplő a saját erkélyén, szelfivideóban mutatja meg a csepegtető öntözőkészletet.
+- Te felveszed, az AI-csapatod megvágja. (57 mp): https://ai-csapat.genmarketer.hu/assets/v5/szerkesztes.mp4 – Töltsd fel a videót, amin a kamerába beszélsz. Az AI-csapatod kivágja a szüneteket, feliratozza a mondandódat, és animált ábrákkal, képekkel emeli ki a lényeget.
+- Egy rövid promptból 22 fejezetes terv. (18 mp): https://ai-csapat.genmarketer.hu/assets/v5/dudolo.mp4 – Egy gyógynövényes sópárnát szerettünk volna piacra vinni. A csapat négy kérdést tett fel, majd nagyjából 25 perc alatt elkészítette a bevezetési tervet.
+<!-- gm:v5-videos:end -->
 
 ## Vélemények a magyar landolón
 Szó szerinti idézetek a landolóról, ahogy ott szerepelnek. A landoló pontszámot vagy értékelésszámot nem közöl.
-- Kukoly Dávid (Fluid Digital, CEO): „Már 2–3 hónap alatt 100-szoros megtérülést tapasztaltam az ügynökségemnél az előfizetéshez képest.”
+- Kukoly Dávid (Fluid Digital, CEO): „Már 2–3 hónap alatt 100-szoros megtérülést tapasztaltam az előfizetéshez képest.”
 - Wolf Gábor (Marketing Commando): „Tibivel már hónapok óta dolgozunk együtt, és az utóbbi időben a legnagyobb versenytársam abban, hogy ki mennyire AI-fanatikus.”
-- Zsófi (suryaayurveda.hu): „Gyakorlatilag megváltoztatta az életemet. :)”
-- Szandi (bagolykaland.hu): „Felbecsülhetetlen tudás, megfizethető áron.”
+- Zsófi (suryaayurveda.hu): „Weboldal, hirdetések, elemzések, technikai feladatok – egyre több mindent tudok rábízni úgy, hogy közben én azzal foglalkozhatok, amihez tényleg én kellek.”
+- Szandi (bagolykaland.hu): „Lenyűgöző, hogy mennyire gyorsak, precízek és pontosak, ráadásul állandóan elérhetőek.”
 
 ## Kinek szól
 - Szóló vállalkozók
@@ -161,21 +166,18 @@ Szó szerinti idézetek a landolóról, ahogy ott szerepelnek. A landoló pontsz
 
 <!-- gm:faq-hu:start -->
 ## Gyakori kérdések
-- Ezek a magyar landolón (https://ai-csapat.genmarketer.hu/) publikált kérdések és válaszok. Az angol oldalnak (https://genmarketer.eu/) saját GYIK-je van, amit külön tartunk karban; a kettő fedi egymást, de eltérhet.
-### Kezdés és működés
-- Nem értek az AI-hoz. Nekem is megy? – Igen. Nem kell programoznod, és „jó promptot” sem kell írnod: chatben beszélgetsz velük, magyarul. A feladatot a csapatvezetőnek mondod el a saját szavaiddal, ő választja ki a szükséges csapattagokat és fiókkapcsolatokat, és végig is viszi a munkát. A csapattagok maguktól rákérdeznek arra, amit tudniuk kell.
-- Van ügynökségem vagy marketingesem. Akkor is megéri? – Igen, és nem egymás helyett. Kezdd az audittal: a csapat átnézi a hirdetési fiókjaidat, a méréseidet és a leveleidet, és megmutatja, mi hozott pénzt és mi nem. Így pontosan tudod, mit kérj az ügynökségedtől. A döntés a tiéd: mit tartasz házon belül, és mit adsz ki.
-- Csak tanácsot ad, vagy meg is csinálja? – Meg is csinálja. A saját fiókjaidban kampányt állít össze, levélsorozatot épít vagy WordPress-oldalt készít, a bekötött connector által engedett műveletekkel és a választott jóváhagyási szabályoddal. Minden írás után visszaolvassa az eredményt. Amit a szolgáltató nem enged, ahhoz kész átadási tervet ad. Mindhárom csomagban ez az alapelv; a fő- és cégkeret, a kép-, videó- és beépített webkutatási keret tér el.
-- Milyen fiókok kellenek hozzá, és mennyibe kerülnek? – A saját Claude- vagy ChatGPT-fiókodat használod, az esetleges előfizetését közvetlenül a szolgáltatónak fizeted. Kutatáshoz, tervhez, szöveghez és kreatívhoz ez elég. A fiókkapcsolatokhoz a saját Meta Ads-, Google Ads-, GA4-, Search Console-, Clarity-, MailerLite- vagy WordPress-fiókod kell. Ha valamelyik még nincs meg, segítünk létrehozni, addig a csapattag tervet ad helyette.
-- Hogyan telepítem, és kapok-e segítséget? – A képes útmutató szerint a saját AI-fiókodhoz kapcsolod a GENmarketer-connectort, a fiókokat pedig a szolgáltató saját oldalán engedélyezed, jelszót nekünk nem adsz meg. Ha elakadsz (telepítés, fiókbekötés, használat, számlázás), írj az info@genmarketer.hu címre, és magyarul segítünk. Ha úgy gyorsabb, konzultáción együtt megyünk végig rajta.
-- Költhet a pénzemből a megkérdezésem nélkül? – A keretet te szabod meg: a napi és a kampányszintű költési korlát a saját hirdetési fiókodban áll, a csapat azon belül dolgozik, nálunk nincs külön pénztárca. Alapból a connectorok nem állnak meg minden lépésnél, de egy mondat a chatben elég („a Meta connectornál kérjen jóváhagyást”), és minden élesítés előtt rákérdez. Connectoronként külön állítható, bármikor.
-### Adatok, ár és feltételek
-- Mi lesz az adataimmal? – A csapattagok a saját AI-fiókodban futnak, a briefjeid és a szövegeid ott keletkeznek és ott maradnak. A fiókhozzáférést te adod meg, connectoronként külön, csak a kiválasztott fiókra, és bármikor bontod. A hirdetési fiók adatait a riportokhoz olvassuk, más ügyfél adataival soha nem kerülnek egy körbe.
-- Hány céggel dolgozhatok? – A Pro 3, a Prémium 5, a Team 50 céget tartalmaz, és ezen felül minden csomagban +6 990 Ft/hó egy további cég, legfeljebb 100-ig. Egy cég bármennyi csatornán egynek számít, a manager-fiókon elért ügyfelek cégenként számítanak. 100 cég fölött írj az info@genmarketer.hu címre.
-- Hányan használhatjuk? – A Pro és a Prémium 1, a Team 5 főre szól, és minden csomagban +9 990 Ft/hó egy további belépő, legfeljebb tíz főig. Tíz fő fölött írj az info@genmarketer.hu címre.
-- Van kedvezőbb ciklus? Emelkedik később az ár? – Igen, mindhárom csomagnál van 6 havi fizetés: a Pro 79 960 Ft, a Prémium 159 960 Ft, a Team 319 960 Ft, vagyis négy havidíjért hat hónapot kapsz. A listaár a csapattal együtt nő, de amíg előfizetsz, az az ár marad a tiéd, amin beléptél. Hűségidő itt sincs.
-- Kapok számlát? Cégre is elszámolható? – Igen. Minden vásárlásról elektronikus számlát küldünk, céges névre, adószámmal is, a cégadatokat a pénztárban adod meg. A számla áfamentes, tehát a feltüntetett ár a végösszeg. A vállalkozásod költségei között elszámolható.
-- Mekkora a kockázatom? – Kicsi. Nincs hűségidő és felmondási díj, bármikor lemondhatod a fiókodban, és a következő hónapra már nem terhelünk. Az elvégzett munkád és a letöltött anyagok nálad maradnak. Ha a 3 napos Pro-próba alatt lemondod, havidíjat nem fizetsz.
+- A magyar landolón (https://ai-csapat.genmarketer.hu/#gyik) publikált 11 kérdés és válasz, szó szerint.
+- Milyen ChatGPT vagy Claude csomag kell hozzá? – Elég az egyik fiók. A Claude ingyenes csomagjában egy egyéni csatlakozót használhatsz, így a GENmarketert is bekötheted. A ChatGPT-ben olyan csomag kell, amelyben hozzáadhatsz egyéni MCP-kiszolgálót. Céges fióknál ehhez rendszergazdai engedély is kellhet. Az esetleges előfizetési díjat közvetlenül a szolgáltatónak fizeted.
+- Nekem kell kiválasztanom a 39 szakértő közül, ki dolgozzon? – Elég, ha leírod a célodat. ATLASZ rákérdez a hiányzó részletekre, és bevonja a megfelelő szakértőket. Ha változik az ajánlatod, ugyanott kérheted a hirdetés, a céloldal és a hírlevél átírását.
+- Mit írjak ATLASZ-nak először? – Például ezt kérheted tőle. „Ugyanabból a keretből szeretnék több vevőt. Nézd át a múlt heti kampányomat, javasolj egy változtatást, és írd meg hozzá az új hirdetést. Ha hiányzik valami, előbb kérdezz rá.”
+- Kiválthatja a marketingcsapatomat? – Ha egyedül dolgozol, átadhatod az elemzést, a kampánytervezést, a szövegírást és a támogatott fiókok beállításait. Te döntesz a költésről és arról, mit engedélyezel. Ha van marketingesed, ő is irányíthatja az AI-csapatot.
+- Miben ad többet a GENmarketer a megszokott chatnél? – A szakértők együtt dolgoznak az ajánlatodon. Egy beszélgetésben elemezhetik a csatlakoztatott fiókod adatait, megtervezhetik a kampányt, és be is állíthatják a hirdetéseket. Később ugyanitt nézheted át az eredményeket.
+- Mikor kér engedélyt a csapat? – Kérdezős módban a csapat megvárja a jóváhagyásodat. Ahol elérhető az automatikus mód, a korábban engedélyezett lépéseket önállóan is elvégezheti. Ezt bármikor kikapcsolhatod. Kezdésként kérhetsz például levélpiszkozatot vagy szüneteltetett hirdetést.
+- Hogyan működik a beépített kép- és videógenerálás? – Írd le, mit szeretnél megmutatni, hol használnád az anyagot, és milyen képarányt kérsz. Videóhoz magyar feliratot és hangot is kérhetsz. A Prémium csomagban havonta 100 képet és 2 videót, a Teamben 500 képet és 10 videót készíthetsz. A keret közös, további felhasználókkal sem nő. A Pro csomagban nincs beépített generálási keret.
+- Mi számít egy cégnek? – Egy domain egy helyet foglal. A bolt.hu, a www.bolt.hu és a shop.bolt.hu együtt egy cégnek számít, a masikbolt.hu már külön cég. Az azonos domainhez kapcsolt hirdetési és analitikai fiókok egy helyen osztoznak. Ha a rendszer nem ismeri fel a domaint, a fiók külön helyet foglal, amíg hozzá nem rendeled a céghez.
+- Kapok számlát? Cégre is elszámolható? – Igen, minden vásárlásról elektronikus számlát küldünk. Ha céges számlát kérsz, a pénztárban add meg a cég nevét, címét és adószámát. Az üzleti célú előfizetés költségként való elszámolásáról egyeztess a könyvelőddel.
+- Mi marad meg, ha lemondom? – A már elkészült és elmentett anyagokat tovább használhatod. A csapathoz a kifizetett időszak végéig hozzáférsz. Ha pénzvisszatérítést is szeretnél, azt külön kell kérned. Visszatérítéskor az érintett hozzáférés megszűnik.
+- Van pénzvisszafizetési garancia? – Igen. Az első AI-csapat-előfizetésedre egyszeri, 30 napos garancia jár, céges vásárlásnál is. A Pro próbadíját és az első teljes havidíjat együtt kérheted vissza az első havidíj befizetésétől számított 30 napon belül. Ha csak a 990 Ft-os próbát fizetted ki, a határidő a próba eredetileg tervezett végétől indul. Próba nélkül az első havi vagy hathavi díj befizetésétől számít a 30 nap. Írj az info@genmarketer.hu címre, és add meg a rendelés azonosítóját. A korábbi klasszikus előfizetés is beleszámít. A megújítás, a csomagváltás és az újraelőfizetés nem indít új határidőt. A részletes feltételeket az ÁSZF 9. fejezetében találod.
 <!-- gm:faq-hu:end -->
 
 ## A cég
@@ -269,19 +271,13 @@ Szó szerinti idézetek a landolóról, ahogy ott szerepelnek. A landoló pontsz
 - The Hungarian one is https://ai-csapat.genmarketer.hu/.
 - The English one is https://genmarketer.eu/, and since 2026-08-05 it is the x-default version: readers whose language is neither Hungarian nor explicitly matched should be pointed at the English page. The former English path, https://ai-csapat.genmarketer.hu/en/, has redirected to it with a permanent, path-preserving 301 since 2026-08-02; do not cite the old path.
 - Canonical URLs and hreflang alternates are declared in the HTML head and sitemap.
-- Structured data includes Organization (with legal name, registered address and tax ID), Person (founder), WebSite, WebPage, BreadcrumbList, Product, ImageObject, ItemList and FAQPage entities. Both landings wrap their plans in an AggregateOffer whose lowPrice is the cheapest plan: seven nested Offers on the Hungarian side (three plans x two billing cycles, plus the Pro trial) and four on the English side. Both landings also carry seven VideoObject entities, one per on-page demo video. The Hungarian landing additionally carries sixteen Thing nodes reconciled to Wikidata, most also to Wikipedia or the official site (Claude, ChatGPT, Anthropic, OpenAI, Google Ads, Meta Platforms, Google Analytics, search engine optimization, large language model, digital marketing, WordPress, Google Search Console, Microsoft Clarity, MailerLite, Tavily, Model Context Protocol), referenced from WebPage.mentions, so a retrieval system can resolve which "Claude" the page means.
-- The interactive specialist grid on the landing is rendered client-side; the same roster is also present as plain text inside a noscript block and as a JSON-LD ItemList, on BOTH language versions, so it can be read without executing JavaScript.
+- Structured data on the Hungarian pages includes Organization (with legal name, registered address and tax ID), WebSite, WebPage, BreadcrumbList, Product with an AggregateOffer of seven nested Offers (three plans x two billing cycles, plus the Pro trial), FAQPage, ItemList (the specialist roster on /csapat/ and the connectors on /csatlakozok/), Person, Article and VideoObject, plus Thing nodes reconciled to Wikidata and referenced from WebPage.mentions, so a retrieval system can resolve which "Claude" the page means.
+- On the Hungarian pages the full text is in the raw HTML, so it can be read without executing JavaScript.
 - AI crawlers are explicitly allowed in robots.txt, including the retrieval and user-triggered agents that produce citations.
 
 ## Demo videos on the Hungarian landing
-Seven short demo clips are embedded on https://ai-csapat.genmarketer.hu/ and are declared as VideoObject structured data. They are the product’s own output, not stock footage. Each one is muted, looping and under 35 seconds.
-- Weekly Facebook Ads report (35s): https://ai-csapat.genmarketer.hu/assets/video/fb-ads-riport-scroll.mp4 — a weekly report built by the Facebook Ads expert (AURORA): campaign, ad-set and creative level numbers, findings and next steps on one scrollable page.
-- Google Ads account report (32s): https://ai-csapat.genmarketer.hu/assets/video/gads-riport-scroll.mp4 — a Google Ads account report built by APOLLÓN: campaign performance, search terms and specific recommendations in one scrollable report.
-- Static images turned into motion creatives (8s): https://ai-csapat.genmarketer.hu/assets/video/kepbol-video.mp4 — two product videos made from single static product photos; the motion is subtle and realistic and the product itself stays unchanged.
-- AI action scene with its generation prompt (15s): https://ai-csapat.genmarketer.hu/assets/video/akcio-demo.mp4 — a cinematic action scene generated by LUMIÈRE from a single prompt, with part of the original prompt visible in the clip.
-- UGC video, product demo (12s): https://ai-csapat.genmarketer.hu/assets/video/demo-ugc.mp4 — LUMIÈRE writes the script, generates the presenter image and produces the finished clip from one short prompt.
-- Video editing and subtitling (34s): https://ai-csapat.genmarketer.hu/assets/video/demo-kreativ.mp4 — KRONOSZ reads a recording stored on the customer’s own machine and returns a finished, subtitled video.
-- Competitor audit report (27s): https://ai-csapat.genmarketer.hu/assets/video/konkurencia-audit-scroll.mp4 — a competitor analysis by SUN TZU: what the competitors advertise, what their message is and which creatives they use, in a scrollable report.
+The demo videos embedded on the Hungarian pages are listed with their file URLs in the Hungarian section above ("Demóvideók a magyar landolón"). They are the product’s own output, not stock footage, and are declared as VideoObject structured data.
+
 ## Audience
 - Solo entrepreneurs
 - Small agencies
@@ -290,7 +286,7 @@ Seven short demo clips are embedded on https://ai-csapat.genmarketer.hu/ and are
 
 <!-- gm:faq:start -->
 ## Frequently asked questions
-- These are the questions and answers published on the English landing page. The Hungarian page at https://ai-csapat.genmarketer.hu/ carries its own FAQ (12 questions), which covers the same ground plus Hungary-specific billing; the two are maintained separately and may differ.
+- These are the questions and answers published on the English landing page. The Hungarian page at https://ai-csapat.genmarketer.hu/ carries its own FAQ, quoted in the Hungarian section above; the two are maintained separately and may differ.
 ### Is this for me?
 - I am not an AI expert. Can I use this? — Yes. No coding or prompt engineering is required: brief the team in plain English, as you would a colleague. The specialists ask for the context they need. English skill packs, examples and illustrated setup guides help you start, and you can contact us if a setup step gets in the way.
 - How do I know which specialist to call? — Tell the team lead what you want to achieve: for example, ‘I want to advertise my coffee shop.’ It selects the specialists and supported account connections, puts the work in order and coordinates the steps. If a job needs another pass, it brings the relevant specialist back.
