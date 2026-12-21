@@ -1,7 +1,9 @@
 <?php
 /**
- * Browser note for a TidyCal booking, sent by js/app.js ONLY when the visitor granted
- * ad consent. It lets the server forward the booking to Meta CAPI with the pixel's own
+ * Browser note for a TidyCal booking, sent by js/app.js for every booking (Károly,
+ * 2026-12-21, 17/#4783; before that only with ad consent). The fixed `consent: "ads"`
+ * value is a protocol marker, not the visitor's choice.
+ * It lets the server forward the booking to Meta CAPI with the pixel's own
  * event_id (deduplicated) and the hashed e-mail from the webhook. Rule: _hu-tidycal.php.
  */
 

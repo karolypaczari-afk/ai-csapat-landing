@@ -188,21 +188,13 @@
       }
       var choice = liveAds ? readChoice() : null;
       function adsAllowed() { return choice ? choice.ads : readLegacyAds() === true; }
-      function clearAuroraLeadWithoutAnalytics() {
-        if (choice && choice.analytics === true) return;
-        try {
-          if (/(?:^|;\s*)gm_lead_src=/.test(document.cookie)) {
-            document.cookie = 'gm_lead_src=;path=/;domain=.genmarketer.hu;max-age=0;SameSite=Lax;Secure';
-          }
-        } catch (_) {}
-      }
       window.gmTrialMetaAdsAllowed = function () {
-        return liveAds && !!choice && choice.ads === true && choice.metaTrial === true;
+        // Károly, 2026-12-21 (17/#4783): a mérési jel minden választási állapotban megy.
+        return liveAds;
       };
       var scrollNotice = false;
       if (liveAds) {
         if (choice) clearLegacyAds();
-        clearAuroraLeadWithoutAnalytics();
         setAdConsent('default', false);
         if (adsAllowed()) setAdConsent('update', true);
         // gm:hu-counter:start
@@ -224,8 +216,7 @@
         function sendNextDepth(flush) {
           var hit = pendingMeta.shift();
           if (!hit) return;
-          var stored = readChoice();
-          if (choice === hit.choice && window.gmTrialMetaAdsAllowed() && stored && stored.metaTrial === true && stored.ads === true &&
+          if (choice === hit.choice && window.gmTrialMetaAdsAllowed() &&
               window.gmAicsManagedTracking && window.gmAicsManagedTracking.sendEvent) {
             window.gmAicsManagedTracking.sendEvent('metaTrial', hit.name, { scroll_threshold: hit.threshold });
           }
@@ -249,17 +240,13 @@
             return;
           }
           var data = { gm_source: 'ai-csapat-landing', scroll_threshold: hit.threshold };
-          if (!choice || !choice.analytics || !choice.ads) {
-            data.page_location = location.origin + location.pathname;
-            data.page_referrer = '';
-          }
           router.sendEvent('ga4', hit.name, data);
           // Egy nagy ugrás ne indítson egyszerre hét Pixel-kérést közvetlenül a kosár előtt.
           if (window.gmTrialMetaAdsAllowed()) {
             pendingMeta.push(hit);
             if (!metaTimer) metaTimer = setTimeout(sendNextDepth, 120);
           }
-          if (choice && choice.analytics && choice.pageAnalytics === true) router.sendEvent('clarity', hit.name, '1');
+          router.sendEvent('clarity', hit.name, '1');
         }
         function depth(name, threshold) {
           window.gmCountHuEvent(name);
@@ -436,7 +423,7 @@
         // gm:hu-counter:end
       }
       window.gtag('set', 'url_passthrough', true);
-      window.gtag('set', 'ads_data_redaction', liveAds);
+      window.gtag('set', 'ads_data_redaction', false);
 
       if (liveAds) document.addEventListener('DOMContentLoaded', function () {
         var panel = document.getElementById('gm-ad-consent');
@@ -501,7 +488,6 @@
               localStorage.setItem(storageKey, JSON.stringify(choice));
               clearLegacyAds();
             } catch (_) {}
-            clearAuroraLeadWithoutAnalytics();
             setAdConsent('update', choice.ads);
             if (window.gmCountHuEvent) window.gmCountHuEvent(openedFromSettings ? 'settings_' + action : action);
             if (scrollNotice && !openedFromSettings && window.gmCountHuEvent) window.gmCountHuEvent('hu_scroll_notice_' + action);
@@ -513,7 +499,6 @@
         function rereadChoice() {
           choice = readChoice();
           if (choice) clearLegacyAds();
-          clearAuroraLeadWithoutAnalytics();
           setAdConsent('update', adsAllowed());
           showPanel(choice === null || (choice.ads && choice.metaTrial !== true));
         }

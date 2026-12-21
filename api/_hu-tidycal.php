@@ -1,6 +1,7 @@
 <?php
 /**
- * TidyCal booking webhook + consent-gated server forwarding (17/#4558, 2026-12-07).
+ * TidyCal booking webhook + server forwarding (17/#4558, 2026-12-07; every consent
+ * state since 2026-12-21, 17/#4783).
  *
  * Two inputs meet here, keyed by the same booking key the browser uses
  * (`tidycal_<booking id>`, see js/app.js `bookingComplete`):
@@ -8,17 +9,18 @@
  *  1. hu-tidycal-webhook.php — TidyCal's signed delivery. It is the business record:
  *     every booking is stored (hashed e-mail only), counted, and the booker is added to
  *     the MailerLite group (§5.34). It works even when GTM or JavaScript failed.
- *  2. hu-consult-attribution.php — the browser's note, sent ONLY when the visitor
- *     granted ad consent: _fbp/_fbc cookies, IP, user agent and the booked slot.
+ *  2. hu-consult-attribution.php — the browser's note, sent for every booking:
+ *     _fbp/_fbc cookies, IP, user agent and the booked slot. Its `consent: "ads"` value
+ *     is a fixed protocol marker, not the visitor's choice.
  *
  * Meta CAPI `Schedule` is sent only when both are present AND the browser's slot matches
  * the webhook's start time: the server never forwards a booking to Meta without the
- * booker's own recorded ad consent. A booking id alone is guessable, the slot binds the
+ * browser's own note. A booking id alone is guessable, the slot binds the
  * note to the browser that made the booking. The event carries the browser's event_id,
  * so Meta deduplicates it against the GTM pixel event, and adds the hashed e-mail for
  * matching. GA4 Measurement Protocol is deliberately NOT sent: GA4 does not deduplicate
  * non-purchase events, and the browser already sends `consultation_booked` whenever
- * analytics consent exists. Without consent there is nothing to send.
+ * analytics consent exists.
  *
  * Underscore file: .htaccess denies `^_`, so this is not reachable as an endpoint.
  */

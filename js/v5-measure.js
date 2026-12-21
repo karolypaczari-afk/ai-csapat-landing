@@ -232,7 +232,11 @@
     var m = /^fb\.(\d+)\.(\d{10})\.(.+)$/.exec(String(value || ""));
     return m ? "fb." + m[1] + "." + (Number(m[2]) * 1000) + "." + m[3] : "";
   }
-  function trackingStorageAllowed() {
+  // Károly, 2026-12-21 (17/#4783): a mérési azonosítók és a forrásadatok minden választási
+  // állapotban megmaradnak. A választás a Google felé küldött hozzájárulási jelzést vezérli.
+  function trackingStorageAllowed() { return true; }
+  // A hirdetési választás elutasítása után a címke újratölti az oldalt; a várakozás ehhez igazodik.
+  function adChoiceGranted() {
     if (EN || location.origin !== 'https://ai-csapat.genmarketer.hu') return true;
     try {
       var choice = JSON.parse(localStorage.getItem('gm_checkout_privacy'));
@@ -836,7 +840,7 @@
         var sameTab = isCheckout && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey && !ev.altKey && !ev.button && (!el.target || el.target === "_self");
         if (sameTab && pendingNavigation) { ev.preventDefault(); return; }
         var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-        if (sameTab && !EN && nav && nav.type === "reload" && performance.now() < 5000 && !trackingStorageAllowed()) {
+        if (sameTab && !EN && nav && nav.type === "reload" && performance.now() < 5000 && !adChoiceGranted()) {
           ev.preventDefault();
           var target = checkoutTarget(el, key);
           function proceed() {

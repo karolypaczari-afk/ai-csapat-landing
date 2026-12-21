@@ -257,7 +257,11 @@
     var m = /^fb\.(\d+)\.(\d{10})\.(.+)$/.exec(String(value || ""));
     return m ? "fb." + m[1] + "." + (Number(m[2]) * 1000) + "." + m[3] : "";
   }
-  function trackingStorageAllowed() {
+  // Károly, 2026-12-21 (17/#4783): a mérési azonosítók és a forrásadatok minden választási
+  // állapotban megmaradnak. A választás a Google felé küldött hozzájárulási jelzést vezérli.
+  function trackingStorageAllowed() { return true; }
+  // A hirdetési választás elutasítása után a címke újratölti az oldalt; a várakozás ehhez igazodik.
+  function adChoiceGranted() {
     if (EN || location.origin !== 'https://ai-csapat.genmarketer.hu') return true;
     try {
       var choice = JSON.parse(localStorage.getItem('gm_checkout_privacy'));
@@ -934,7 +938,7 @@
         var isCheckout = !!(key && CHECKOUT[key]);
         if (isCheckout && pendingNavigation) { ev.preventDefault(); return; }
         var nav = window.performance && performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
-        if (isCheckout && !EN && nav && nav.type === "reload" && performance.now() < 5000 && !trackingStorageAllowed()) {
+        if (isCheckout && !EN && nav && nav.type === "reload" && performance.now() < 5000 && !adChoiceGranted()) {
           ev.preventDefault();
           var target = checkoutTarget(el, key);
           function proceed() {
@@ -2080,7 +2084,8 @@
       // `transaction_id` a TidyCal-foglalás ID-je, így az Ads is kiszűri az ismétlést.
       try { trackGtm("adsConsultation", "conversion", { value: CONSULT_VALUE, currency: "HUF", transaction_id: eid }); } catch (_) {}
       try { if (!trackGtm("clarity", "consult", "booked") && typeof window.clarity === "function") window.clarity("set", "consult", "booked"); } catch (_) {}
-      // Szerveres Meta CAPI-párosítás: CSAK hirdetési hozzájárulással megy ki. A szerver a
+      // Szerveres Meta CAPI-párosítás: minden foglalásnál kimegy (Károly, 2026-12-21, 17/#4783).
+      // A `consent` mező rögzített protokolljelző, nem a látogató választása. A szerver a
       // TidyCal-webhook hash-elt e-mailjét ehhez köti, ugyanazzal az event_id-vel, és csak akkor,
       // ha a foglalt időpont is egyezik (a puszta azonosító kitalálható; api/_hu-tidycal.php).
       try {
