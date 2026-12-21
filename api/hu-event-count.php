@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Aggregate browser observations only. No raw request, visitor, URL or event ledger.
+// Aggregate browser observations only (since 17/#4783 also per device class). No raw request, visitor, URL or event ledger.
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 if (($_SERVER['HTTP_HOST'] ?? '') !== 'ai-csapat.genmarketer.hu') {
@@ -112,7 +112,10 @@ if (($qa && !$v5) || (isset($_GET['qa']) && !$qa) || (!$v5 && count($fields) !==
 }
 require_once __DIR__ . '/_hu-event-count.php';
 try {
-    gm_hu_count_event($fields[0], $fields[1], $fields[2], $fields[3] ?? null, $cart, $qa);
+    // 17/#4783: eszközosztály a kérés fejlécéből (csak az osztály marad meg); a válasz és a többi tábla változatlan.
+    gm_hu_count_event($fields[0], $fields[1], $fields[2], $fields[3] ?? null, $cart, $qa,
+        gm_hu_device_class((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), (string) ($_SERVER['HTTP_SEC_CH_UA_MOBILE'] ?? ''),
+            (string) ($_SERVER['HTTP_SEC_CH_UA_PLATFORM'] ?? '')));
     http_response_code(204);
 } catch (PDOException $error) {
     http_response_code(503);

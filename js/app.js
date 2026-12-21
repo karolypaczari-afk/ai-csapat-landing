@@ -2093,7 +2093,8 @@
           window.fetch("/api/hu-consult-attribution.php", {
             method: "POST", mode: "same-origin", redirect: "error", credentials: "omit", referrerPolicy: "no-referrer", keepalive: true,
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ key: key, starts_at: booking.starts_at, consent: "ads", fbp: readCookie("_fbp") || undefined, fbc: readCookie("_fbc") || undefined })
+            // 17/#4783: a külső azonosító is megy, mint a pixel `init`-jében és a vásárlásnál.
+            body: JSON.stringify({ key: key, starts_at: booking.starts_at, consent: "ads", fbp: readCookie("_fbp") || undefined, fbc: readCookie("_fbc") || undefined, external_id: readCookie(META_EXT_COOKIE) || undefined })
           }).catch(function () {});
         }
       } catch (_) {}

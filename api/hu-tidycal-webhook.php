@@ -4,8 +4,10 @@
  * booking. Logic and the consent rule: _hu-tidycal.php. Signing secret: _secrets.php
  * `tidycal_webhook_secret` (BWS TIDYCAL_WEBHOOK_SECRET_AI_INTRO, push-secrets.mjs).
  *
- * TidyCal retries a non-2xx up to 8 times over ~21 hours and disables the webhook on
- * 410, so this endpoint never answers 410, and answers 2xx only for finished work.
+ * TidyCal retries a non-2xx or a timeout (8 attempts in all, over about 22 hours) and
+ * disables the webhook on 410 or after more than 72 hours of continuous failure; schedule
+ * and sources: _hu-tidycal.php. This endpoint answers only 200, 400, 405 and 503, never
+ * 410, and answers 2xx only for finished work.
  */
 
 declare(strict_types=1);
@@ -46,7 +48,9 @@ try {
     $result = ['status' => 503, 'body' => ['error' => 'temporary failure']];
 }
 
-$level = $result['status'] >= 500 ? 'error' : ($result['status'] >= 400 ? 'warning' : 'info');
+// 17/#4783: waiting for the browser's note is a planned redelivery, not a fault.
+$waiting = 'awaiting_note' === ($result['body']['capi'] ?? '');
+$level = $result['status'] >= 500 && !$waiting ? 'error' : ($result['status'] >= 400 && !$waiting ? 'warning' : 'info');
 gm_hu_log($level, 'TidyCal webhook', [
     'event'    => (string) ($_SERVER['HTTP_TIDYCAL_EVENT'] ?? ''),
     'event_id' => (string) ($_SERVER['HTTP_TIDYCAL_EVENT_ID'] ?? ''),
