@@ -144,6 +144,8 @@
           .then(function (r) { return r.ok ? r.json() : null; })
           .then(function (j) {
             if (j && j.success === true) {
+              // 17/#4783: a ténylegesen elküldött cím a később betöltő mérőcímkének (a mezőt a látogató átírhatja).
+              try { if (window.gmAuroraTracking) window.gmAuroraTracking.leadEmail = email.toLowerCase(); } catch (_) { /* A megjegyzés hibája nem állíthatja meg a mérést. */ }
               // Count before focus or scrolling can change the observed depth.
               try { track(); } catch (_) { /* A címke hibája nem fedheti el a sikeres feliratkozást. */ }
               measure(position + 'success');
