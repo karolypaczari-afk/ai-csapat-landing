@@ -45,7 +45,11 @@ const GM_CE_PER_FP_LOG_LINES = 20;
 const GM_CE_DAILY_ALERTS     = 10;
 const GM_CE_SEEN_CAP         = 5000;
 const GM_CE_RETENTION_DAYS   = 30;
-const GM_CE_KINDS            = ['error', 'resource', 'rejection', 'caught'];
+// 17/#4793: `foreign` = nem a saját kódunkból jelentett szkripthiba (alkalmazáson belüli böngésző beinjektált
+// kódja, harmadik fél). Csak a forrás azonosításához gyűjtjük: saját napi kerete van, hogy a valódi hibák
+// helyét ne foglalja el, és riasztólevél nem megy róla.
+const GM_CE_DAILY_FOREIGN    = 400;
+const GM_CE_KINDS            = ['error', 'resource', 'rejection', 'caught', 'foreign'];
 // Riasztási zajszűrő (mérve 2026-11-14, 32 nap naplója): a 49 levélből 45 olyan fájlról
 // szólt, ami megvan és 200-at ad — megszakadt letöltés, előnézet-robot. Ezek naplóba és
 // számlálóba kerülnek, levél csak akkor megy, ha a fájl HIÁNYZIK, vagy ha egy meglévő
@@ -186,9 +190,11 @@ $event = [
     'col'     => max(0, (int) ($in['col'] ?? 0)),
     'page'    => gm_ce_path(gm_ce_clip($in['page'] ?? '', 200)),
     'stack'   => gm_ce_scrub(gm_ce_strip_url_queries(gm_ce_clip($in['stack'] ?? '', 1500))),
-    'ua'      => gm_ce_clip($_SERVER['HTTP_USER_AGENT'] ?? '', 160),
+    // 400 karakter: az alkalmazáson belüli böngészők jelölője (FBAN/FBAV, Instagram) a fejléc végén áll.
+    'ua'      => gm_ce_clip($_SERVER['HTTP_USER_AGENT'] ?? '', 400),
 ];
 $fp  = gm_ce_fingerprint($event);
+$foreign = 'foreign' === $event['kind'];
 $dir = gm_en_log_dir();
 $day = gmdate('Y-m-d');
 
@@ -198,15 +204,19 @@ if (0 === random_int(0, 49)) {
 
 // ── Napi kvóta + ujjlenyomatonkénti számláló ────────────────────────────────
 
-[$verdict, $fpToday] = gm_ce_locked_update($dir . "/client-errors-$day.json", static function (array $s) use ($fp): array {
+[$verdict, $fpToday] = gm_ce_locked_update($dir . "/client-errors-$day.json", static function (array $s) use ($fp, $foreign): array {
     $s['total']   = (int) ($s['total'] ?? 0);
     $s['dropped'] = (int) ($s['dropped'] ?? 0);
+    $s['foreign'] = (int) ($s['foreign'] ?? 0);
     $s['fp']      = is_array($s['fp'] ?? null) ? $s['fp'] : [];
-    if ($s['total'] >= GM_CE_DAILY_EVENTS) {
+    if ($s['total'] >= GM_CE_DAILY_EVENTS || ($foreign && $s['foreign'] >= GM_CE_DAILY_FOREIGN)) {
         $s['dropped']++;
         return [$s, ['drop', 0]];
     }
     $s['total']++;
+    if ($foreign) {
+        $s['foreign']++;
+    }
     $s['fp'][$fp] = (int) ($s['fp'][$fp] ?? 0) + 1;
     return [$s, [$s['fp'][$fp] <= GM_CE_PER_FP_LOG_LINES ? 'log' : 'count', $s['fp'][$fp]]];
 }) ?? [null, 0];
@@ -229,7 +239,7 @@ $canAlert = is_readable(__DIR__ . '/_secrets.php');
 // a hiba valódi látogatónál is megjelenik, arról még jár levél.
 $isBot     = 1 === preg_match(GM_CE_BOT_UA, $event['ua']);
 $transient = 'resource' === $event['kind'] && gm_ce_resource_exists($event['source']);
-$alertable = !$isBot && (!$transient || $fpToday >= GM_CE_TRANSIENT_ALERT_AT);
+$alertable = !$foreign && !$isBot && (!$transient || $fpToday >= GM_CE_TRANSIENT_ALERT_AT);
 
 if ('drop' !== $verdict && $canAlert && $alertable) {
     $isNew = gm_ce_locked_update($dir . '/client-errors-seen.json', static function (array $s) use ($fp, $day): array {

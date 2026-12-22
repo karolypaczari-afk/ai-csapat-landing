@@ -71,7 +71,7 @@
     (function () {
       var h = location.hostname;
       if (h === 'localhost' || h === '127.0.0.1') return;
-      var ENDPOINT = '/api/hu-client-error.php', MAX = 5, sent = 0, seen = {};
+      var ENDPOINT = '/api/hu-client-error.php', MAX = 5, sent = 0, seen = {}, foreign = 0;
       var ORIGIN = location.protocol + '//' + location.host;
       function own(u) { return typeof u === 'string' && u.indexOf(ORIGIN + '/') === 0; }
       function path(u) { return String(u || '').split(/[?#]/)[0].slice(ORIGIN.length); }
@@ -92,8 +92,10 @@
       }
       function send(r) {
         var key = r.kind + '|' + r.message + '|' + r.source + '|' + r.line;
-        if (sent >= MAX || seen[key]) return;
-        seen[key] = 1; sent++;
+        // 17/#4793: az idegen hibának saját, oldalankénti kerete van (2), a saját hibák 5-ös keretét nem fogyasztja.
+        var other = r.kind === 'foreign';
+        if (seen[key] || (other ? foreign >= 2 : sent >= MAX)) return;
+        seen[key] = 1; if (other) foreign++; else sent++;
         r.page = location.pathname;
         var body = JSON.stringify(r);
         // A jelző saját hibáját nincs hová jelenteni, és a látogató oldalát nem
@@ -106,19 +108,29 @@
       window.addEventListener('error', function (ev) {
         var t = ev.target;
         if (t && t !== window && t.tagName) {
+          // 17/#4793: a `media` feltétele miatt kihagyott <source> is `error` eseményt kap (HTML-szabvány),
+          // pedig ott nem indult letöltés. Ez nem betöltési hiba, nem jelentjük.
+          if (t.tagName === 'SOURCE' && t.media && window.matchMedia && !window.matchMedia(t.media).matches) return;
           var src = t.currentSrc || t.src || t.href || '';
           if (own(src)) send({ kind: 'resource', message: t.tagName.toLowerCase() + ' nem töltődött be', source: path(src), line: 0, col: 0, stack: '' });
           return;
         }
-        if (!own(ev.filename)) return;
-        if (path(ev.filename) === location.pathname && (ev.lineno | 0) === 1) return;
+        if (!own(ev.filename) || (path(ev.filename) === location.pathname && (ev.lineno | 0) === 1)) {
+          // 17/#4793: az idegen (beinjektált vagy harmadik féltől jövő) szkripthibából oldalanként legfeljebb kettő
+          // megy a naplóba `foreign` típussal, levél nélkül, hogy a mobilos szkripthibák forrása azonosítható legyen.
+          send({ kind: 'foreign', message: msg(ev.message), source: msg(ev.filename), line: ev.lineno | 0, col: ev.colno | 0, stack: stack(ev.error) });
+          return;
+        }
         send({ kind: 'error', message: msg(ev.message), source: path(ev.filename), line: ev.lineno | 0, col: ev.colno | 0, stack: stack(ev.error) });
       }, true);
-      // Verem nélküli rejection (csupasz szöveg, üres Safari-verem) SZÁNDÉKOSAN kimarad:
-      // nem dönthető el, kié, és a harmadik fél tagjei ilyet bőven termelnek.
+      // Verem nélküli rejection (csupasz szöveg, üres Safari-verem) nem saját hibaként megy: nem dönthető
+      // el, kié, és a harmadik fél tagjei ilyet bőven termelnek. 17/#4793 óta `foreign` típussal kerül a naplóba.
       window.addEventListener('unhandledrejection', function (ev) {
         var s = stack(ev.reason);
-        if (!ours(s)) return;
+        if (!ours(s)) {
+          send({ kind: 'foreign', message: msg((ev.reason && ev.reason.message) || ev.reason), source: '', line: 0, col: 0, stack: s });
+          return;
+        }
         send({ kind: 'rejection', message: msg((ev.reason && ev.reason.message) || ev.reason), source: '', line: 0, col: 0, stack: s });
       });
       // Az app.js szándékosan elkapott, de jelentendő hibáihoz (pl. a 3D-hero).
