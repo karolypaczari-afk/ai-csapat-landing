@@ -100,7 +100,10 @@ $checkout = $basket || in_array($fields[0], ['v3_load', 'v3_begin_checkout', 'v3
     'v3_fail_wallet_closed', 'v3_fail_wallet', 'v3_fail_price', 'v3_fail_server', 'v3_fail_module', 'v3_fail_other',
     'after300_v3_pay_click', 'after300_v3_wallet_click', 'after300_v3_fail_fields', 'after300_v3_fail_card_input', 'after300_v3_fail_bank',
     'after300_v3_fail_bank_auth', 'after300_v3_fail_stripe', 'after300_v3_fail_wallet_closed', 'after300_v3_fail_wallet', 'after300_v3_fail_price',
-    'after300_v3_fail_server', 'after300_v3_fail_module', 'after300_v3_fail_other'], true);
+    'after300_v3_fail_server', 'after300_v3_fail_module', 'after300_v3_fail_other',
+    // 17/#4792: meddig jut el a vevő a pénztár betöltése és a fizetés között (lépésenként egyszer, a beírt adat nélkül)
+    'v3_step_email', 'v3_step_name', 'v3_step_billing', 'v3_step_payment', 'v3_step_card', 'v3_step_terms',
+    'after300_v3_step_email', 'after300_v3_step_name', 'after300_v3_step_billing', 'after300_v3_step_payment', 'after300_v3_step_card', 'after300_v3_step_terms'], true);
 $cart = '';
 if (!$checkout && count($fields) === 5 && $fields[0] === 'hu_cart_source' &&
     preg_match('/^(pro_trial|pro|premium|team)\.(havi|6havi)\.([1-9]|10)\.([1-9][0-9]?|100)\.([1-9][0-9]{0,8})$/D', $fields[4])) {
